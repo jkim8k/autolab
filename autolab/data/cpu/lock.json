@@ -1,0 +1,45 @@
+{
+  "schema": "asci.release-lock.v1",
+  "modules": {
+    "cpu-runtime@1": {
+      "kind": "runtime",
+      "interface_version": "1",
+      "artifact": {
+        "path": "cpu-runtime.json",
+        "sha256": "726e1fb395d361dc5e4f2033a419ea65daf38a5b55fff09dea79cc6ffce567a5"
+      }
+    },
+    "cpu-scene@1": {
+      "kind": "environment",
+      "interface_version": "1",
+      "artifact": {
+        "path": "cpu-scene.json",
+        "sha256": "c4ba50a5f34305b96ed4907f63edb0831e6b45dca177fb6793c36ea346fb3830"
+      }
+    },
+    "cpu-task@1": {
+      "kind": "benchmark",
+      "interface_version": "1",
+      "artifact": {
+        "path": "cpu-task.json",
+        "sha256": "ae3bf13d8771018adddc847ee802176e46b0392ddbe25272707ca46263a16b70"
+      }
+    },
+    "cpu-evaluator@1": {
+      "kind": "evaluator",
+      "interface_version": "1",
+      "artifact": {
+        "path": "cpu-evaluator.json",
+        "sha256": "97c2d379323dbb5034ce0fac116df723ea5c3063d9d840a9673b8ccb2d63f842"
+      }
+    },
+    "eco-synthetic@1": {
+      "kind": "physical",
+      "interface_version": "1",
+      "artifact": {
+        "path": "eco-synthetic.json",
+        "sha256": "3eb154c6794a889935cba0fb3feafe83973be2f454ef9d7d1b26be28a98ebe7f"
+      }
+    }
+  }
+}

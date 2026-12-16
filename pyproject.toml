@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autolab"
+version = "0.1.0rc4.dev1"
+description = "AutoLab basic edition: reproducible local CPU experiments for Physical AI research"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "AGPL-3.0-only"}
+authors = [{name = "jkim8k"}]
+classifiers = ["License :: OSI Approved :: GNU Affero General Public License v3"]
+
+[project.scripts]
+autolab = "autolab.__main__:main"
+
+[tool.setuptools]
+license-files = ["LICENSE", "CREDITS.md"]
+packages = ["autolab"]
+
+[tool.setuptools.package-data]
+autolab = ["data/*.json", "data/cpu/*.json"]

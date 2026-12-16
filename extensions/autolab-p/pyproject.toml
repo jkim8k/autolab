@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autolab-p"
+version = "0.1.0rc4.dev1"
+description = "AutoLab-P: example Physical AI extension for AutoLab (robot-bound synthetic observation and per-run message rooms)"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "AGPL-3.0-only"}
+authors = [{name = "jkim8k"}]
+classifiers = ["License :: OSI Approved :: GNU Affero General Public License v3"]
+dependencies = ["autolab==0.1.0rc4.dev1"]
+
+[tool.setuptools]
+license-files = ["LICENSE", "CREDITS.md"]
+packages = ["autolab_physical"]

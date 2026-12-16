@@ -1,0 +1,10 @@
+{
+  "kind": "physical-extension",
+  "package": "autolab_physical",
+  "observation": "synthetic",
+  "robots": [
+    "ranger_piper",
+    "xarm"
+  ],
+  "room": "rhub-local"
+}
