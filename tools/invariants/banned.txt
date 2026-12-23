@@ -1,0 +1,13 @@
+# Names the core (autolab/) must never contain: tasks, models, devices, hosts, internal projects.
+# One Python regular expression per line, matched case-insensitively against every line of every file under
+# autolab/. Blank lines and lines starting with # are ignored. Word boundaries keep `import math` legal.
+\bt1\b
+math[-_ ]?grpo
+\bgrpo\b
+qwen
+isaac
+\b4090\b
+spark
+\bdgx\b
+GPU-[0-9a-f]{8}
+nvcr\.io

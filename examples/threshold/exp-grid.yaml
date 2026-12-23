@@ -1,0 +1,14 @@
+schema: autolab.exp.v1
+name: threshold-rounds-grid
+version: "1"
+evidence_tier: smoke
+hypothesis: "30 rounds are at least as good as 1 round"
+runtime: cpu-python@1
+executor: fit-threshold@1
+benchmark: separation@1
+design:
+  kind: grid
+  grid: {rounds: [1, 30]}
+seeds: [1, 2]
+criteria: {evaluator: accuracy, metric: accuracy, compare: g2 - g1, supported_if: ">= 0.0", not_supported_if: "< -0.05"}
+compute: {max_seconds_per_run: 60}
