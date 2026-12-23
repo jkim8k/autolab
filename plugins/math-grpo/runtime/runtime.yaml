@@ -1,0 +1,18 @@
+schema: autolab.runtime.v1
+name: math-grpo-torch
+version: "2"
+evidence_tier: real
+variants:
+  - match: {arch: x86_64, accelerator: nvidia, cuda: ">=12"}
+    kind: venv
+    lock: locks/gpu-x86_64.lock
+    python: "3.12"
+  - match: {arch: x86_64, accelerator: cpu}
+    kind: venv
+    lock: locks/cpu-x86_64.lock
+    python: "3.12"
+provides: [python3, torch, trl]
+caches:
+  - name: qwen2.5-0.5b-instruct
+    ref: "Qwen/Qwen2.5-0.5B-Instruct@7ae557604adf67be50417f59c2c2f167def9a775 (apache-2.0; operator download, 9 files: caches/qwen2.5-0.5b-instruct.json)"
+    digest: "sha256:6dbb5b55e9f5ccc742e90425f88381f95e9930d0aa31bca8d85ae29aa329907f"

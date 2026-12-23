@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autolab"
+version = "2.0.0rc3"
+description = "AutoLab v2: declarative runtime / executor / benchmark experiments on a pool of CPU and GPU nodes"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "CREDITS.md"]
+readme = "README.md"
+dependencies = ["PyYAML>=6.0"]
+
+[project.scripts]
+autolab = "autolab.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["autolab*"]
+
+[tool.setuptools.package-data]
+autolab = ["schemas/*.json"]
