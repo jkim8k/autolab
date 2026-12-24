@@ -1,0 +1,14 @@
+schema: autolab.executor.v1
+name: linear-fit
+version: "1"
+evidence_tier: smoke
+entry: fit.py
+files: [fit.py]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  steps: {type: integer, default: 150}
+  lr: {type: number, default: 0.05}
+outputs:
+  - {name: model.json, kind: file, required: true}

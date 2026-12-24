@@ -1,0 +1,128 @@
+{
+ "$id": "autolab.executor.v1",
+ "description": "A training, inference or simulation program. Inputs AUTOLAB_CONFIG, AUTOLAB_SEED, AUTOLAB_INPUTS; output AUTOLAB_ARTIFACT_OUT.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "name",
+  "version",
+  "entry",
+  "files"
+ ],
+ "properties": {
+  "schema": {
+   "const": "autolab.executor.v1"
+  },
+  "name": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+  },
+  "version": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
+  },
+  "evidence_tier": {
+   "enum": [
+    "real",
+    "smoke",
+    "dryrun"
+   ]
+  },
+  "entry": {
+   "type": "string",
+   "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_.*/-]{1,200}$"
+  },
+  "files": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9_.*/-]{1,200}$"
+   }
+  },
+  "requires": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "runtime_provides": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+     }
+    },
+    "compute": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "kind": {
+       "enum": [
+        "gpu",
+        "cpu"
+       ]
+      },
+      "min_vram_gb": {
+       "type": "number",
+       "minimum": 0
+      },
+      "min_memory_gb": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  },
+  "params": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "number",
+       "integer",
+       "string",
+       "boolean"
+      ]
+     },
+     "default": {},
+     "description": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "outputs": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "kind"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+     },
+     "kind": {
+      "enum": [
+       "file",
+       "dir"
+      ]
+     },
+     "required": {
+      "type": "boolean"
+     }
+    }
+   }
+  }
+ }
+}

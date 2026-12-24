@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autolab"
+version = "0.2.1"
+description = "Auditable, reproducible experiment platform for AI and systems research across CPU and GPU pools"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "CREDITS.md"]
+readme = "README.md"
+dependencies = ["PyYAML>=6.0"]
+
+[project.scripts]
+autolab = "autolab.cli:main"
+autolab-mcp = "autolab.mcp:main"
+
+[tool.setuptools.packages.find]
+include = ["autolab*"]
+
+[tool.setuptools.package-data]
+autolab = ["schemas/*.json"]

@@ -1,0 +1,15 @@
+schema: autolab.benchmark.v1
+name: separation
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/labeled.json]
+  digest: "sha256:a710d1b389f3f184292c805cdf20bc34bb4b831b7078671f82df22c5ab6636f8"
+evaluators:
+  - {name: accuracy, entry: judge.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: accuracy, higher_is_better: true}
+  intervals: none

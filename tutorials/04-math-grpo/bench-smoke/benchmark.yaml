@@ -1,0 +1,15 @@
+schema: autolab.benchmark.v1
+name: arith-32-smoke
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/test-32.jsonl]
+  digest: "sha256:dbc89757f60c361ffe177c09f7a3ab9b47e91ceed78f2161eaf887d70d77558e"
+evaluators:
+  - {name: greedy, entry: greedy.py, version: "1", files: [reward.py]}
+requires:
+  runtime_provides: [python3, torch]
+metrics:
+  primary: {name: accuracy, higher_is_better: true}
+  secondary: [format_failure_rate]
+  intervals: wilson95

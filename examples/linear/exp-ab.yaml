@@ -1,0 +1,17 @@
+schema: autolab.exp.v1
+name: linear-fit-vs-base
+version: "1"
+evidence_tier: smoke
+hypothesis: "200 steps of gradient descent beat the zero model on linear-check (strict)"
+runtime: cpu-python@1
+executor: fit-linear@1
+benchmark: linear-check@1
+design:
+  kind: ab
+  arms:
+    base: {executor: null, max_seconds_per_run: 30}
+    fit: {params: {steps: 200, lr: 0.05}}
+seeds: [1, 2, 3]
+criteria: {evaluator: strict, metric: accuracy, compare: fit - base, supported_if: ">= 0.5", not_supported_if: "<= 0.0"}
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 270, max_runs: 6}
