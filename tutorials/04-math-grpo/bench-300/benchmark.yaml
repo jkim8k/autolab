@@ -1,0 +1,15 @@
+schema: autolab.benchmark.v1
+name: arith-300
+version: "1"
+evidence_tier: real
+data:
+  files: [data/test.jsonl]
+  digest: "sha256:efda0af42aa23c206f091fa2498250ad7c4ac39c45d3fe005499243aea31ddef"
+evaluators:
+  - {name: greedy, entry: greedy.py, version: "1", files: [reward.py]}
+requires:
+  runtime_provides: [python3, torch]
+metrics:
+  primary: {name: accuracy, higher_is_better: true}
+  secondary: [format_failure_rate]
+  intervals: wilson95

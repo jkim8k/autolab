@@ -1,0 +1,16 @@
+schema: autolab.benchmark.v1
+name: logreg-bench
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/test.json]
+  digest: "sha256:c1e81e2894a28390743f2bf7393d7816cdb14b240c6b25dd0e4844fa4f5e51a5"
+evaluators:
+  - {name: accuracy, entry: eval.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: accuracy, higher_is_better: true}
+  secondary: [log_loss]
+  intervals: wilson95

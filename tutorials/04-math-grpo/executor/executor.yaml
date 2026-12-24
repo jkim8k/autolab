@@ -1,0 +1,22 @@
+schema: autolab.executor.v1
+name: grpo
+version: "1"
+evidence_tier: real
+entry: train.py
+files: [train.py, reward.py, data/train.jsonl]
+requires:
+  runtime_provides: [python3, torch, trl]
+  compute: {min_memory_gb: 8}
+params:
+  learning_rate: {type: number, default: 1.0e-6}
+  max_steps: {type: integer, default: 500}
+  batch_size: {type: integer, default: 8}
+  num_generations: {type: integer, default: 8}
+  max_completion_length: {type: integer, default: 64}
+  temperature: {type: number, default: 1.0}
+  beta: {type: number, default: 0.0}
+  logging_steps: {type: integer, default: 10}
+  train_rows: {type: integer, default: 2000}
+outputs:
+  - {name: checkpoint, kind: dir, required: true}
+  - {name: train-record.json, kind: file, required: true}

@@ -1,0 +1,21 @@
+schema: autolab.exp.v1
+name: tutorial-linear-followup
+version: "1"
+evidence_tier: smoke
+hypothesis: "linear-fit@2 (momentum + step decay) converges faster than linear-fit@1 under a 30-step budget"
+runtime: tutorial-cpu@1
+benchmark: linear-eval@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: linear-fit@1, params: {steps: 30, lr: 0.01}}
+    decayed: {executor: linear-fit@2, params: {steps: 30, lr: 0.08, decay: 0.02}}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: strict
+  metric: accuracy
+  compare: decayed - baseline
+  supported_if: ">= 0.3"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 360, max_runs: 6}

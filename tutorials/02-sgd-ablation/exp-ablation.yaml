@@ -1,0 +1,22 @@
+schema: autolab.exp.v1
+name: sgd-vs-momentum
+version: "1"
+evidence_tier: smoke
+hypothesis: "Adding momentum=0.85 beats plain SGD across 5 seeds on ill-conditioned logistic regression within 25 steps"
+runtime: sgd-cpu@1
+executor: logreg-sgd@1
+benchmark: logreg-bench@1
+design:
+  kind: ab
+  arms:
+    sgd: {params: {steps: 25, lr: 0.25, l2: 0.001, momentum: 0.0}}
+    momentum: {params: {steps: 25, lr: 0.25, l2: 0.001, momentum: 0.85}}
+seeds: [1, 2, 3, 4, 5]
+criteria:
+  evaluator: accuracy
+  metric: accuracy
+  compare: momentum - sgd
+  supported_if: ">= 0.05"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 600, max_runs: 10}
