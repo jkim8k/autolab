@@ -1,0 +1,21 @@
+schema: autolab.exp.v1
+name: policy-margin-tight
+version: "1"
+evidence_tier: smoke
+hypothesis: "policy@2 with tight margin=0.02 beats policy@1 on strict pass_rate"
+runtime: policy-cpu@1
+benchmark: policy-bench@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: policy@1}
+    tight: {executor: policy@2, params: {margin: 0.02}}
+seeds: [1, 2]
+criteria:
+  evaluator: strict
+  metric: pass_rate
+  compare: tight - baseline
+  supported_if: ">= 0.30"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 240, max_runs: 4}

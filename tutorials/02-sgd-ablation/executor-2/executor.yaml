@@ -1,0 +1,17 @@
+schema: autolab.executor.v1
+name: logreg-sgd
+version: "2"
+evidence_tier: smoke
+entry: train.py
+files: [train.py]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  steps: {type: integer, default: 25}
+  lr: {type: number, default: 0.25}
+  l2: {type: number, default: 0.001}
+  momentum: {type: number, default: 0.85}
+  standardize: {type: boolean, default: true}
+outputs:
+  - {name: weights.json, kind: file, required: true}

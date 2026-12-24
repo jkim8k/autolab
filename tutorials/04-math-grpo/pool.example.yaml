@@ -1,0 +1,17 @@
+# An example pool for this plug-in: copy it, then set the paths (and allow_gpus) for your machine.
+# Large files: the model cache is about 1 GB and every checkpoint is about 1 GB.
+schema: autolab.pool.v1
+name: math-grpo-example
+version: "1"
+nodes:
+  - name: local
+    transport: local
+    accelerators: [cpu, nvidia]
+    runtimes: [host]
+    # allow_gpus: [GPU-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx]   # nvidia-smi -L; only these GPUs are ever placed
+    root: /tmp/autolab-math-grpo/node
+    cache_root: /tmp/autolab-math-grpo/cache
+    pip_index: /tmp/autolab-math-grpo/wheels         # a folder of the lock's wheels (hash-checked, offline)
+    require_quiet: {gpu_processes: none}             # a run waits until its GPU has no compute process
+approval:
+  default: owner

@@ -1,0 +1,19 @@
+schema: autolab.exp.v1
+name: math-grpo-t12
+version: "1"
+evidence_tier: real
+hypothesis: "500 GRPO steps raise greedy accuracy on the 300 fixed test rows by at least 0.02 over the base model (Gen 1 T1.2 comparison)"
+runtime: math-grpo-torch@2
+executor: grpo@1
+benchmark: arith-300@1
+design:
+  kind: ab
+  arms:
+    base: {executor: null, max_seconds_per_run: 200}
+    grpo:
+      params: {learning_rate: 1.0e-6, max_steps: 500, batch_size: 8, num_generations: 8, max_completion_length: 64,
+               logging_steps: 10, train_rows: 2000}
+seeds: [1, 2, 3]
+criteria: {evaluator: greedy, metric: accuracy, compare: grpo - base, supported_if: ">= 0.02", not_supported_if: "< 0.0"}
+compute: {kind: gpu, min_vram_gb: 20, max_seconds_per_run: 1600}
+limits: {total_seconds: 5400, max_runs: 9}
