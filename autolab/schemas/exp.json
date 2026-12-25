@@ -1,0 +1,184 @@
+{
+ "$id": "autolab.exp.v1",
+ "description": "One experiment: the only file a person or agent writes. Capability and limits only, never a machine.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "name",
+  "version",
+  "runtime",
+  "benchmark",
+  "design",
+  "seeds",
+  "criteria"
+ ],
+ "properties": {
+  "schema": {
+   "const": "autolab.exp.v1"
+  },
+  "name": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+  },
+  "version": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
+  },
+  "evidence_tier": {
+   "enum": [
+    "real",
+    "smoke",
+    "dryrun"
+   ]
+  },
+  "hypothesis": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  },
+  "runtime": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9._-]{0,63}@[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
+  },
+  "executor": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9._-]{0,63}@[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
+  },
+  "benchmark": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9._-]{0,63}@[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
+  },
+  "design": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "ab",
+      "before_after",
+      "grid",
+      "single"
+     ]
+    },
+    "arms": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "executor": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "params": {
+        "type": "object"
+       },
+       "max_seconds_per_run": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       }
+      }
+     }
+    },
+    "grid": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "minItems": 1
+     }
+    },
+    "params": {
+     "type": "object",
+     "description": "fixed params for before_after, grid and single (merged with each grid point); ab arms carry their own"
+    }
+   }
+  },
+  "seeds": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "uniqueItems": true
+  },
+  "criteria": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "evaluator",
+    "metric"
+   ],
+   "properties": {
+    "evaluator": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "metric": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "compare": {
+     "type": "string",
+     "pattern": "^[a-z0-9_-]+ - [a-z0-9_-]+$"
+    },
+    "supported_if": {
+     "type": "string",
+     "pattern": "^(>=|>|<=|<) -?[0-9]+(\\.[0-9]+)?$"
+    },
+    "not_supported_if": {
+     "type": "string",
+     "pattern": "^(>=|>|<=|<) -?[0-9]+(\\.[0-9]+)?$"
+    }
+   }
+  },
+  "compute": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "max_seconds_per_run": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "kind": {
+     "enum": [
+      "gpu",
+      "cpu"
+     ]
+    },
+    "min_vram_gb": {
+     "type": "number",
+     "minimum": 0
+    },
+    "min_memory_gb": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "limits": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "total_seconds": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "max_runs": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "environment": {
+   "type": "null",
+   "description": "reserved for the physical extension; must be absent or null"
+  }
+ }
+}

@@ -1,0 +1,17 @@
+schema: autolab.benchmark.v1
+name: linear-holdout
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/points.json]
+  digest: "sha256:d80c860b57042fdb40044874318a78672ce72de8058c70a586c7081fe4621e2f"
+evaluators:
+  - {name: strict, entry: score.py, version: "1"}
+  - {name: lenient, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: accuracy, higher_is_better: true}
+  secondary: [mae]
+  intervals: wilson95
