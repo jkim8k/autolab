@@ -1,0 +1,17 @@
+schema: autolab.benchmark.v1
+name: policy-bench
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/cases.json]
+  digest: "sha256:93471910bf0a30ff716627fa399b7f13b101bcbcd1c557d65d108d7a615f453e"
+evaluators:
+  - {name: strict, entry: grade.py, version: "1"}
+  - {name: lenient, entry: grade.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: pass_rate, higher_is_better: true}
+  secondary: [format_rate]
+  intervals: wilson95

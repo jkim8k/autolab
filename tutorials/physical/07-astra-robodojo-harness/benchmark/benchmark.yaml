@@ -1,0 +1,22 @@
+schema: autolab.benchmark.v1
+name: robodojo-eval
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/spec.json]
+  digest: "sha256:145ec9f97bbb74fd5a4138aaba12efa41d98a4cad36974d1320db2dbb20f303b"
+evaluators:
+  - {name: robodojo_5cap, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: overall_success_rate, higher_is_better: true}
+  secondary:
+    - generalization_rate
+    - memory_rate
+    - precision_rate
+    - long_horizon_rate
+    - open_vocabulary_rate
+    - violation_rate
+  intervals: wilson95

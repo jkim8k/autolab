@@ -1,0 +1,26 @@
+schema: autolab.exp.v1
+name: hetero-handover-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Dual-loop HandoverProtocol harness (handover-harness@1) beats unguarded single-loop baseline (handover-naive@1) by >= +0.50 joint_abc_rate under readiness_drop fault intervention"
+runtime: handover-harness-cpu@1
+benchmark: handover-abcd-eval@1
+environment: hetero-handover-sim@1
+design:
+  kind: ab
+  arms:
+    naive:
+      executor: handover-naive@1
+      params: {fault_mode: readiness_drop}
+    harness:
+      executor: handover-harness@1
+      params: {fault_mode: readiness_drop, readiness_ttl_s: 1.0, max_replans: 3}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: strict_abcd
+  metric: joint_abc_rate
+  compare: harness - naive
+  supported_if: ">= 0.50"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 360, max_runs: 6}

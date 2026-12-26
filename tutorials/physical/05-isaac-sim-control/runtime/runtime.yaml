@@ -1,0 +1,10 @@
+schema: autolab.runtime.v1
+name: isaac-sim
+version: "1"
+evidence_tier: real
+variants:
+  - match: {arch: x86_64, accelerator: nvidia}
+    kind: venv
+    lock: requirements.lock
+    python: "3.11"
+provides: [python3, isaacsim, isaaclab]

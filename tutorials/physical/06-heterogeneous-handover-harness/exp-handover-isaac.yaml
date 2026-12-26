@@ -1,0 +1,18 @@
+schema: autolab.exp.v1
+name: hetero-handover-isaac-single
+version: "1"
+evidence_tier: smoke
+hypothesis: "Measure dual-loop HandoverProtocol harness (handover-harness-isaac@1) joint_abc_rate on Isaac Sim (hetero-handover-isaac@1) under readiness_drop"
+runtime: isaac-handover-sim@1
+executor: handover-harness-isaac@1
+benchmark: handover-abcd-eval@1
+environment: hetero-handover-isaac@1
+design:
+  kind: single
+  params: {fault_mode: readiness_drop, backend: isaac_sim, readiness_ttl_s: 1.0, max_replans: 3}
+seeds: [1]
+criteria:
+  evaluator: strict_abcd
+  metric: joint_abc_rate
+compute: {max_seconds_per_run: 300}
+limits: {total_seconds: 600, max_runs: 1}

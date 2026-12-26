@@ -1,0 +1,18 @@
+# Specific robot platforms, hardware models, and host patterns banned in autolab_p core (P2).
+# One Python regular expression per line, matched case-insensitively against every file under autolab_p/.
+# Blank lines and lines starting with # are ignored.
+ranger_piper
+\bxarm\b
+\bpiper\b
+\bfranka\b
+\bspot\b
+\bunitree\b
+\baloha\b
+\blerobot\b
+\bso[-_]?101\b
+\bopenarm\b
+\b4090\b
+\bdgx\b
+spark
+GPU-[0-9a-f]{8}
+nvcr\.io

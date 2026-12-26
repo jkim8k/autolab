@@ -1,0 +1,15 @@
+schema: autolab.executor.v1
+name: policy
+version: "2"
+evidence_tier: smoke
+entry: build_policy.py
+files: [build_policy.py]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  margin: {type: number, default: 0.05}
+  enforce_json: {type: boolean, default: true}
+  normalize_units: {type: boolean, default: true}
+outputs:
+  - {name: policy.json, kind: file, required: true}

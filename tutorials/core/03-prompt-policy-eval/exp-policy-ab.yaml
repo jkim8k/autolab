@@ -1,0 +1,21 @@
+schema: autolab.exp.v1
+name: policy-ab-eval
+version: "1"
+evidence_tier: smoke
+hypothesis: "policy@2 (JSON schema + unit normalization) beats policy@1 by >= +0.30 on the strict evaluator"
+runtime: policy-cpu@1
+benchmark: policy-bench@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: policy@1}
+    structured: {executor: policy@2}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: strict
+  metric: pass_rate
+  compare: structured - baseline
+  supported_if: ">= 0.30"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 360, max_runs: 6}
