@@ -1,0 +1,16 @@
+schema: autolab.benchmark.v1
+name: transfer-eval
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/spec.json]
+  digest: "sha256:77dc20c4a65b6ab27581c2281af4649e4825e3c74499c4134b877844afd28ee2"
+evaluators:
+  - {name: transfer, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: success_rate, higher_is_better: true}
+  secondary: [violation_rate, mean_tracking_error]
+  intervals: wilson95

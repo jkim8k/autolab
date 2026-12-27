@@ -1,0 +1,10 @@
+{
+ "max_jaw_narrowing_m": 0.003,
+ "max_sample_gap_s": 0.1,
+ "max_settle_speed_mps": 0.02,
+ "min_episodes": 4,
+ "min_overlap_samples": 3,
+ "min_receiver_hold_s": 0.2,
+ "schema": "autolab_p.handover_abcd_contract.v1",
+ "settle_s": 0.15
+}

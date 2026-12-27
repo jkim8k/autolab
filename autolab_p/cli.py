@@ -1,0 +1,164 @@
+"""autolab-p: Physical AI command line. Calls autolab_p.pipeline only (P3) and prints JSON.
+
+MODULE_VERSION 1.3 (1.0: env/plan/run/inspect/core; 1.1: init & sim; 1.2: backup/verify/capture/provision; 1.3: template list/copy)
+"""
+
+import argparse, json, os, sys
+from pathlib import Path
+from . import pipeline
+
+MODULE_VERSION = "1.3"
+_OPT_FLAGS = ("name", "version", "design", "tier", "evaluator", "metric", "supported-if", "not-supported-if")
+
+def _pairs(text, what):
+    out = {}
+    for item in [i for i in (text or "").split(",") if i.strip()]:
+        if "=" not in item: raise ValueError(f"{what}: {item!r} is not key=value")
+        k, v = item.split("=", 1)
+        out[k.strip()] = v.strip()
+    return out
+
+def _json_or_text(v):
+    try: return json.loads(v)
+    except ValueError: return v
+
+def _parse_clearance(raw):
+    if not raw: return None
+    p = Path(raw)
+    return json.loads(p.read_text(encoding="utf-8") if p.is_file() else raw)
+
+def _add_cmd(sub, name, help_text, *args):
+    p = sub.add_parser(name, help=help_text)
+    for flags, kw in args:
+        p.add_argument(*(flags if isinstance(flags, tuple) else (flags,)), **kw)
+    return p
+
+def _add_launch(parser):
+    parser.add_argument("exp", nargs="?")
+    parser.add_argument("--environment", "--env", dest="environment")
+    for n in ("runtime", "executor", "benchmark", *_OPT_FLAGS): parser.add_argument(f"--{n}")
+    for flag, kw in (("--arm", {"action": "append", "default": []}), ("--params", {}), ("--seeds", {}),
+                     ("--max-seconds", {"type": float}), ("--require-module", {"action": "append", "default": []}),
+                     ("--node", {}), ("--gpu", {})):
+        parser.add_argument(flag, **kw)
+
+def _launch_request(args):
+    modules = {k: getattr(args, k) for k in ("runtime", "executor", "benchmark") if getattr(args, k)}
+    arms = {a: (None if p == "none" else p) for item in args.arm for a, p in _pairs(item, "--arm").items()}
+    if arms: modules["arms"] = arms
+    options = {k.replace("-", "_"): getattr(args, k.replace("-", "_")) for k in _OPT_FLAGS if getattr(args, k.replace("-", "_"))}
+    if args.params: options["params"] = {k: _json_or_text(v) for k, v in _pairs(args.params, "--params").items()}
+    if args.seeds: options["seeds"] = [int(s) for s in args.seeds.split(",") if s.strip()]
+    if args.max_seconds is not None: options["max_seconds"] = args.max_seconds
+    required = {k: v for item in args.require_module for k, v in _pairs(item, "--require-module").items()}
+    target = {k: v for k, v in (("node", args.node), ("gpu", args.gpu)) if v is not None}
+    env_arg = (_pairs(args.environment, "--environment") if "=" in args.environment else args.environment.strip()) if args.environment else None
+    return env_arg, modules or None, options or None, target or None, required or None
+
+_SIMPLE_CMDS = (
+    ("init", "scaffold a MuJoCo/Isaac Sim/Isaac Lab project", (("engine", {"choices": ("mujoco", "isaacsim", "isaaclab")}), ("out_dir", {}), ("--name", {}), ("--scene", {}), ("--dof", {"type": int, "default": 7}), ("--timestep", {"type": float, "dest": "timestep_s"}), ("--episodes", {"type": int, "default": 20}), ("--runtime", {"dest": "runtime_pin"}))),
+    ("inspect", "inspect rollout episodes, safety and interventions", (("target", {}),)),
+    ("register", "register AutoLab runtime/executor/benchmark specs", (("specs", {"nargs": "+"}),)),
+    ("specs", "list registered AutoLab specs", (("--kind", {}),)),
+    ("list", "list experiments", (("--state", {"choices": ("running", "stopped", "done")}), ("--verdict", {}), ("--limit", {"type": int, "default": 50}))),
+    ("status", "experiment status", (("exp_id", {}), ("--wait", {"type": float, "default": 0}))),
+    ("cancel", "cancel an experiment or run", (("target", {}),)),
+    ("compare", "compare arms", (("exp_id", {}), ("--record", {"action": "store_true"}))),
+    ("trace", "trace an experiment or run", (("target", {}),)),
+    ("log", "read-only live or recorded run log", (("run_id", {}), ("--tail", {"type": int, "default": 16384}))),
+    ("artifact", "list or read verified sealed artifacts", (("run_id", {}), ("path", {"nargs": "?"}), ("--max-bytes", {"type": int, "default": 32768}))),
+    ("backup", "backup ledger, artifacts and environments", (("out", {}),)),
+    ("verify", "verify backup ledger, artifacts and environments", (("out", {}),)),
+    ("ui", "launch AutoLab read-only web UI", (("--host", {"default": "127.0.0.1"}), ("--port", {"type": int, "default": 0}), ("--refresh", {"type": int, "default": 0}), ("--quiet", {"action": "store_true"}))),
+)
+
+def build():
+    parser = argparse.ArgumentParser(prog="autolab-p", description="AutoLab-P: Physical AI experiments over AutoLab")
+    parser.add_argument("--home", default=os.environ.get("AUTOLAB_HOME", str(pipeline.DEFAULT_HOME)))
+    parser.add_argument("--pool", default=os.environ.get("AUTOLAB_POOL"))
+    parser.add_argument("--artifacts", default=os.environ.get("AUTOLAB_ARTIFACTS"))
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name, help_text, specs in _SIMPLE_CMDS: _add_cmd(sub, name, help_text, *specs)
+    pool_sub = sub.add_parser("pool", help="probe compute pool or initialize pool.yaml").add_subparsers(dest="pool_cmd")
+    _add_cmd(pool_sub, "status", "probe compute pool")
+    _add_cmd(pool_sub, "init", "auto-detect local CPUs/GPUs and write pool.yaml", ("--out", {}), ("--name", {"default": "local"}),
+             ("--force", {"action": "store_true"}), ("--dry-run", {"action": "store_true"}))
+    tpl_sub = sub.add_parser("template", help="list or copy modular non_physical/physical project templates").add_subparsers(dest="tpl_cmd", required=True)
+    _add_cmd(tpl_sub, "list", "list modular project templates", ("--category", {"choices": ("non_physical", "physical")}), ("--source", {}))
+    _add_cmd(tpl_sub, "copy", "copy a modular project template into a standalone directory", ("template_id", {}), ("dest_dir", {}),
+             ("--name", {}), ("--force", {"action": "store_true"}), ("--source", {}))
+    env_sub = sub.add_parser("env", help="register or list environment@v pins").add_subparsers(dest="env_cmd", required=True)
+    _add_cmd(env_sub, "register", "pin environment.yaml specs", ("paths", {"nargs": "+"}))
+    _add_cmd(env_sub, "list", "list registered environment@v pins")
+    sim_sub = sub.add_parser("sim", help="probe or onboard simulator runtimes").add_subparsers(dest="sim_cmd", required=True)
+    _add_cmd(sim_sub, "probe", "inspect Python or container image", ("--engine", {"choices": ("auto", "mujoco", "isaacsim", "isaaclab"), "default": "auto"}), ("--python", {"dest": "python_path"}), ("--image", {}))
+    _add_cmd(sim_sub, "onboard", "capture venv or write pinned @sha256: container runtime",
+             ("--engine", {"choices": ("mujoco", "isaacsim", "isaaclab"), "required": True}), ("--name", {"required": True}), ("--out", {"dest": "out_dir", "required": True}),
+             ("--python", {"dest": "python_path"}), ("--image", {}), ("--version", {"default": "1"}), ("--accelerator", {"choices": ("auto", "cpu", "nvidia"), "default": "auto"}),
+             ("--arch", {"choices": ("x86_64", "aarch64")}), ("--gpu-access", {"choices": ("gpus", "cdi", "none")}), ("--provide", {"action": "append", "default": [], "dest": "provides"}),
+             ("--tier", {"choices": ("real", "smoke", "dryrun"), "default": "real"}), ("--register", {"action": "store_true"}), ("--provision-node", {}))
+    _add_launch(sub.add_parser("plan", help="plan an experiment with bound environment@v"))
+    _add_launch(_add_cmd(sub, "run", "run an approved physical experiment", ("--granted-by", {"required": True}), ("--plan-digest", {}),
+                         ("--detach", {"action": "store_true"}), ("--hardware-clearance", {}), ("--ready-timeout", {"type": float, "default": 120})))
+    cap = sub.add_parser("capture", help="capture an existing Python venv or cache folder").add_subparsers(dest="what", required=True)
+    _add_cmd(cap, "runtime", "capture runtime.yaml + requirements.lock", ("--name", {"required": True}), ("--version", {"default": "1"}),
+             ("--python", {"dest": "python_path", "required": True}), ("--out", {"required": True}), ("--accelerator", {"choices": ("cpu", "nvidia"), "default": "cpu"}),
+             ("--arch", {"choices": ("x86_64", "aarch64"), "default": None}), ("--provide", {"action": "append", "default": []}), ("--tier", {"choices": ("real", "smoke", "dryrun"), "default": "real"}))
+    _add_cmd(cap, "cache", "capture cache digest and manifest", ("--name", {"required": True}), ("--ref", {"required": True}), ("--from", {"dest": "source", "required": True}), ("--out", {"default": None}))
+    prov = sub.add_parser("provision", help="provision a runtime venv or model cache").add_subparsers(dest="what", required=True)
+    _add_cmd(prov, "runtime", "provision or adopt a runtime venv", ("runtime", {}), ("--node", {"required": True}), ("--variant", {"type": int, "default": None}), ("--timeout", {"type": float, "default": 1800}), ("--from-python", {"dest": "from_python", "default": None}))
+    _add_cmd(prov, "cache", "provision a pinned cache", ("runtime", {}), ("name", {}), ("--node", {"required": True}), ("--from", {"dest": "source", "required": True}), ("--skip-hidden", {"action": "store_true"}))
+    return parser
+
+def _run_cmd(lab, a):
+    env_arg, modules, options, target, required = _launch_request(a)
+    extra = {"ready_timeout": a.ready_timeout} if a.detach else {}
+    return pipeline.run_physical(lab, a.exp, a.plan_digest, a.granted_by, environment=env_arg, modules=modules, options=options,
+                                 target=target, require_modules=required, hardware_clearance=_parse_clearance(a.hardware_clearance),
+                                 detach=a.detach, actor="cli:autolab-p", surface=f"autolab-p cli {MODULE_VERSION}", **extra)
+
+_DISPATCH = {
+    "init": lambda l, a: pipeline.init_project(a.engine, a.out_dir, name=a.name, scene=a.scene, dof=a.dof, timestep_s=a.timestep_s, episodes=a.episodes, runtime_pin=a.runtime_pin),
+    "sim": lambda l, a: (pipeline.probe_sim(engine=a.engine, python_path=a.python_path, image=a.image) if a.sim_cmd == "probe"
+                         else pipeline.onboard_sim(l, engine=a.engine, name=a.name, out_dir=a.out_dir, python_path=a.python_path, image=a.image, version=a.version,
+                                                   accelerator=a.accelerator, arch=a.arch, gpu_access=a.gpu_access, provides=a.provides or None, tier=a.tier, register=a.register, provision_node=a.provision_node)),
+    "env": lambda l, a: pipeline.register_env(l, a.paths) if a.env_cmd == "register" else pipeline.list_envs(l),
+    "plan": lambda l, a: (lambda e, m, o, t, r: pipeline.plan_physical(l, a.exp, environment=e, modules=m, options=o, target=t, require_modules=r))(*_launch_request(a)),
+    "run": _run_cmd, "inspect": lambda l, a: pipeline.inspect_physical(l, a.target),
+    "register": lambda l, a: pipeline.register(l, a.specs), "specs": lambda l, a: pipeline.specs(l, a.kind),
+    "list": lambda l, a: pipeline.experiments(l, state=a.state, verdict=a.verdict, limit=a.limit),
+    "status": lambda l, a: pipeline.status(l, a.exp_id, a.wait), "cancel": lambda l, a: pipeline.cancel(l, a.target),
+    "compare": lambda l, a: pipeline.compare(l, a.exp_id, record=a.record), "trace": lambda l, a: pipeline.trace(l, a.target),
+    "log": lambda l, a: pipeline.run_log(l, a.run_id, tail_bytes=a.tail), "artifact": lambda l, a: pipeline.artifact_read(l, a.run_id, path=a.path, max_bytes=a.max_bytes),
+    "backup": lambda l, a: pipeline.backup(l, a.out), "verify": lambda l, a: pipeline.verify(a.out),
+    "pool": lambda l, a: (pipeline.pool_init(a.home, a.out, name=a.name, force=a.force, dry_run=a.dry_run)
+                          if a.pool_cmd == "init" else pipeline.pool_status(l)),
+    "template": lambda l, a: (pipeline.list_templates(category=a.category, source=a.source, home=a.home)
+                              if a.tpl_cmd == "list" else pipeline.copy_template(a.template_id, a.dest_dir, name=a.name, force=a.force, source=a.source, home=a.home)),
+    "capture": lambda l, a: (pipeline.capture_runtime(a.name, a.python_path, a.out, version=a.version, accelerator=a.accelerator, arch=a.arch, provides=a.provide or None, tier=a.tier)
+                             if a.what == "runtime" else pipeline.capture_cache(a.name, a.ref, a.source, out=a.out)),
+    "provision": lambda l, a: (pipeline.provision_runtime(l, a.runtime, a.node, variant=a.variant, timeout=a.timeout, from_python=a.from_python)
+                               if a.what == "runtime" else pipeline.provision_cache(l, a.runtime, a.name, a.node, a.source, skip_hidden=a.skip_hidden)),
+}
+
+def dispatch(lab, args): return _DISPATCH[args.command](lab, args)
+
+def main(argv=None):
+    args = build().parse_args(sys.argv[1:] if argv is None else argv)
+    if args.command == "ui":
+        flags = [f for k in ("home", "pool", "artifacts", "host") if getattr(args, k) for f in (f"--{k}", getattr(args, k))]
+        os.execv(sys.executable, [sys.executable, "-m", "autolab.ui", *flags, "--port", str(args.port), "--refresh", str(args.refresh), *(["--quiet"] if args.quiet else [])])
+    try:
+        needs_lab = not (args.command in ("init", "verify", "capture", "template") or (args.command == "pool" and args.pool_cmd == "init")
+                         or (args.command == "sim" and args.sim_cmd == "probe")
+                         or (args.command == "sim" and args.sim_cmd == "onboard" and not args.register and not args.provision_node))
+        answer = dispatch(pipeline.PhysLab(args.home, args.pool, args.artifacts) if needs_lab else None, args)
+    except Exception as err:
+        reason = getattr(err, "reason", None) or type(err).__name__
+        extra = {**(getattr(err, "detail", None) or {}), **({"problems": err.problems} if getattr(err, "problems", None) else {})}
+        print(json.dumps({"error": reason, "message": str(err), **extra}, default=str), file=sys.stderr)
+        return 1
+    print(json.dumps(answer, indent=1, sort_keys=True, default=str))
+    return 0
+
+if __name__ == "__main__": sys.exit(main())

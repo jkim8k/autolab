@@ -1,0 +1,16 @@
+schema: autolab.benchmark.v1
+name: handover-eval
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/spec.json]
+  digest: "sha256:9877a6c23c108f890d24dd9660daa3488fb270eff4738766133548c0bfbc6718"
+evaluators:
+  - {name: retention, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: retention_rate, higher_is_better: true}
+  secondary: [authorized_rate, violation_rate]
+  intervals: wilson95
