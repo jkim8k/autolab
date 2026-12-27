@@ -1,0 +1,30 @@
+schema: autolab_p.environment.v1
+name: robodojo-suite
+version: "1"
+description: "RoboDojo 5-capability manipulation benchmark suite (Generalization, Memory, Precision, Long-Horizon, Open-Vocabulary) on CPU kinematic backend"
+evidence_tier: smoke
+mode: sim
+simulator:
+  engine: kinematic_sim
+  version: "1.0"
+  timestep_s: 0.05
+  max_episode_steps: 240
+embodiment:
+  kind: arm_7dof
+  dof: 7
+  sensors: [wrist_rgb, proprio_joints, gripper_gap, ee_force]
+safety:
+  workspace_bounds:
+    low: [-0.8, -0.8, 0.0]
+    high: [0.8, 0.8, 1.0]
+  max_joint_vel: 2.0
+  max_force_n: 15.0
+  max_steps: 240
+  watchdog_s: 0.1
+  on_violation: stop
+  require_clearance: false
+params:
+  capabilities: [generalization, memory, precision, long_horizon, open_vocabulary]
+  episodes_per_capability: 1
+  precision_tolerance_m: 0.004
+  insertion_force_limit_n: 15.0

@@ -1,0 +1,25 @@
+schema: autolab.template.v1
+id: physical/03-human-robot-handover
+category: physical
+name: Multi-Participant Room & Human-Robot Handover
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-handover-ab.yaml
+register:
+  environments:
+    - environment/env.yaml
+  specs:
+    - runtime/runtime.yaml
+    - policy-1/executor.yaml
+    - policy-2/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: policy-1/policy.py
+    symbol: plan_handover(cfg, rng)
+    purpose: Replace with your uncoordinated baseline handover behavior
+  - path: policy-2/policy.py
+    symbol: plan_handover(cfg, rng)
+    purpose: Replace with your Room-coordinated grasp and authorization planner
+  - path: benchmark/score.py
+    symbol: evaluate(in_dir, out_dir)
+    purpose: Customize Room transcript audit and multi-participant retention metrics

@@ -1,0 +1,25 @@
+schema: autolab.exp.v1
+name: isaac-articulation-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Rate-limited joint-drive control (safe) on a real PhysX 2-DOF revolute USD Articulation achieves higher success_rate with zero joint-velocity interlock stops than aggressive high-gain stepping (unsafe)"
+runtime: isaac-sim@1
+executor: isaac-articulation-policy@1
+benchmark: isaac-eval@1
+environment: isaac-arm-2dof@1
+design:
+  kind: ab
+  arms:
+    unsafe:
+      params: {kp: 40.0, vel_cap: 30.0}
+    safe:
+      params: {kp: 3.0, vel_cap: 1.2}
+seeds: [1, 2]
+criteria:
+  evaluator: isaac_reach
+  metric: success_rate
+  compare: "safe - unsafe"
+  supported_if: ">= 0.50"
+  not_supported_if: "<= 0.05"
+compute: {max_seconds_per_run: 300}
+limits: {total_seconds: 1200, max_runs: 4}

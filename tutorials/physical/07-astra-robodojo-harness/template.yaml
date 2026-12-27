@@ -1,0 +1,25 @@
+schema: autolab.template.v1
+id: physical/07-astra-robodojo-harness
+category: physical
+name: Sensor-Only Astra Harness, XPolicyLab & Local UDS Bridge
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-robodojo-ab.yaml
+register:
+  environments:
+    - environment/env-cpu.yaml
+  specs:
+    - runtime/runtime-cpu.yaml
+    - executor/executor-reactive.yaml
+    - executor/executor-astra.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: executor/astra_client.py
+    symbol: AstraBrain
+    purpose: Select or extend VLM planner backend (heuristic, OpenAI-compatible, or audited UDS bridge)
+  - path: executor/xpolicylab_adapter.py
+    symbol: AstraXPolicyAdapter
+    purpose: Wire your own low-level policy server over the stateful HELLO..CLOSE protocol
+  - path: executor/robodojo_env.py
+    symbol: KinematicRoboDojoSuite
+    purpose: Replace or expand tasks and USD scenes across the 5 manipulation capabilities

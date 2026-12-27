@@ -1,0 +1,24 @@
+schema: autolab.template.v1
+id: non_physical/03-prompt-policy-eval
+category: non_physical
+name: Prompt & Policy Multi-Evaluator Benchmark
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-policy-ab.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - policy-1/executor.yaml
+    - policy-2/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: policy-1/policy.py
+    symbol: build_policy(cfg, seed)
+    purpose: Replace with your baseline prompt template or inference configuration
+  - path: policy-2/policy.py
+    symbol: build_policy(cfg, seed)
+    purpose: Replace with your structured/improved prompt or decoding policy
+  - path: benchmark/grade.py
+    symbol: grade_case(case, policy, mode)
+    purpose: Replace with your strict/lenient task graders and held-out cases

@@ -1,0 +1,22 @@
+schema: autolab.exp.v1
+name: handover-room-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Room-coordinated handover with human authorization and grip-force feedback (handover-policy@2) beats naive release (handover-policy@1) by >= +0.40 retention_rate"
+runtime: handover-cpu@1
+benchmark: handover-eval@1
+environment: handover-cell@1
+design:
+  kind: ab
+  arms:
+    naive: {executor: handover-policy@1}
+    coordinated: {executor: handover-policy@2}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: retention
+  metric: retention_rate
+  compare: coordinated - naive
+  supported_if: ">= 0.40"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 360, max_runs: 6}

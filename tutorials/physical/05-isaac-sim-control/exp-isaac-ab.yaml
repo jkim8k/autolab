@@ -1,0 +1,25 @@
+schema: autolab.exp.v1
+name: isaac-reach-safety-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Velocity-limited PhysX control (safe) achieves higher success_rate with zero interlock stops than unbounded high-gain control (unsafe) in real Isaac Sim (isaac-reach@1)"
+runtime: isaac-sim@1
+executor: isaac-policy@1
+benchmark: isaac-eval@1
+environment: isaac-reach@1
+design:
+  kind: ab
+  arms:
+    unsafe:
+      params: {kp: 14.0, vel_cap: 6.0}
+    safe:
+      params: {kp: 4.0, vel_cap: 1.2}
+seeds: [1, 2]
+criteria:
+  evaluator: isaac_reach
+  metric: success_rate
+  compare: "safe - unsafe"
+  supported_if: ">= 0.50"
+  not_supported_if: "<= 0.05"
+compute: {max_seconds_per_run: 300}
+limits: {total_seconds: 1200, max_runs: 4}
