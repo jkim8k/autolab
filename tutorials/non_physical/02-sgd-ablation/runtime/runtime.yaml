@@ -1,0 +1,10 @@
+schema: autolab.runtime.v1
+name: sgd-cpu
+version: "1"
+evidence_tier: smoke
+variants:
+  - match: {accelerator: cpu}
+    kind: venv
+    lock: requirements.lock
+    python: "3.10"
+provides: [python3]

@@ -1,0 +1,35 @@
+schema: autolab_p.environment.v1
+name: hetero-handover-isaac
+version: "1"
+description: "Heterogeneous two-robot handover (mobile_arm -> table_arm) on Isaac Sim (4.0-5.0+) with pinned USD scene"
+evidence_tier: smoke
+mode: sim
+simulator:
+  engine: isaac_sim
+  version: "4.5"
+  timestep_s: 0.016667
+  max_episode_steps: 240
+embodiment:
+  kind: heterogeneous_mobile_and_table_arms
+  dof: 13
+  sensors: [joint_pos, gripper_gap, fingertip_contact, object_pose]
+safety:
+  workspace_bounds:
+    low: [-1.0, -0.8, 0.0]
+    high: [1.0, 0.8, 1.2]
+  max_joint_vel: 2.0
+  max_force_n: 20.0
+  max_steps: 240
+  watchdog_s: 0.1
+  on_violation: stop
+  require_clearance: false
+params:
+  episodes_per_seed: 4
+  fault_mode: readiness_drop
+  bin_bounds:
+    low: [0.42, -0.18, 0.0]
+    high: [0.78, 0.18, 0.25]
+assets:
+  - name: scene
+    file: handover_cell.usda
+    digest: "sha256:6e5e8aef4e080d0e3656bac1b25fa49e86b89207b08a8f3848d3c1f0d23910ce"

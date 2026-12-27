@@ -1,0 +1,17 @@
+schema: autolab.exp.v1
+name: astra-robodojo-bridge-isaac
+version: "1"
+evidence_tier: smoke
+hypothesis: "A --network none Isaac Sim container reaches an operator-approved local UDS inference bridge (AUTOLAB_BRIDGE_INFERENCE), passes all 5 RoboDojo capability proxy tasks, records runs.environment.bridges=['inference'], and seals bridge_audit.jsonl"
+runtime: isaac-robodojo-sim@1
+executor: robodojo-astra-bridge-isaac@1
+benchmark: robodojo-eval@1
+environment: robodojo-isaac@1
+design:
+  kind: single
+seeds: [1]
+criteria:
+  evaluator: robodojo_5cap
+  metric: overall_success_rate
+compute: {max_seconds_per_run: 360}
+limits: {total_seconds: 360, max_runs: 1}
