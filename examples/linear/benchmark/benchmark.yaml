@@ -1,0 +1,17 @@
+schema: autolab.benchmark.v1
+name: linear-check
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/points.json]
+  digest: "sha256:4633adc206529d478d0904bcb20543172e119f9f6a48444af0e4f44c6f8eb8e1"
+evaluators:
+  - {name: strict, entry: score.py, version: "1"}
+  - {name: lenient, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: accuracy, higher_is_better: true}
+  secondary: [mae]
+  intervals: wilson95

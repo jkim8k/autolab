@@ -1,0 +1,22 @@
+{
+  "benchmark": "robodojo-isaac-bench",
+  "version": "1",
+  "simulator_family": "Isaac Sim 6.0.0-rc.59 / RoboDojo Cell",
+  "splits": {
+    "dev": {"episodes": 6, "obstacle_mode": "offset", "slip": 0.015},
+    "held_out": {"episodes": 6, "obstacle_mode": "corridor_block", "slip": 0.065}
+  },
+  "capabilities": [
+    "reach_precision",
+    "obstacle_clearance",
+    "grasp_stability",
+    "recovery_resilience",
+    "safety_compliance"
+  ],
+  "primary_metric": "robodojo_score",
+  "anti_maxing_checks": [
+    "dev_vs_held_out_generalization_gap",
+    "sensor_only_isolation",
+    "hard_safety_envelope_intervention_axis"
+  ]
+}

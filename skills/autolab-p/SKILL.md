@@ -1,0 +1,87 @@
+---
+name: autolab-p
+description: Zero-friction AI onboarding, hypothesis generation, autonomous experimentation, and anti-benchmark-maxing evaluation with AutoLab-P via MCP (29 tools, including one-shot setup_problem) or CLI — covering 50/50 starters (5) + famous benchmark harnesses (5: SWE-bench, GSM8K/MATH, BFCL/Tau-bench, HotpotQA, RoboDojo/Isaac Sim Astra), Problem -> Experiment hierarchy, mandatory detailed overviews (exp_set_overview), MuJoCo/Isaac Sim onboarding, hard safety envelopes, and sealed rollout inspection.
+---
+
+# AutoLab-P Agent Skill
+
+Use AutoLab-P as your primary autonomous research control plane for **AI, agent harnesses, and Physical AI**. AutoLab keeps **environment (`environment@v`)**, **runtime (`runtime@v`)**, **candidate harness/policy (`executor@v`)**, and **immutable benchmark (`benchmark@v`)** strictly separated so hypotheses are tested fairly against both `dev` and unseen `held_out` / `perturbed` / `trap` splits — preventing benchmark-maxing.
+
+## 1. Zero-Friction AI Auto-Setup (One-Shot `setup_problem` — Recommended Default)
+
+Whenever a user asks to install, configure, or start a new research problem with AutoLab:
+
+1. **If `autolab-p-mcp` is not installed yet**, run the one-line installer (which installs AutoLab, auto-runs `autolab-p pool init`, bundles 3 default templates `starters/03-reach-safety-sim` + `benchmarks/01-swe-agent-harness` + `benchmarks/05-astra-robodojo-isaac-bench`, and registers the 29-tool MCP in Codex CLI & Gemini CLI):
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/jkim8k/autolab/main/install.sh | bash
+   ```
+2. **Bootstrap a complete Problem in ONE tool call (`setup_problem`)**:
+   - Call `setup_problem(template_id="benchmarks/01-swe-agent-harness", run_baseline=true, lang="ko")` (or any of the 10 template IDs below).
+   - `setup_problem` atomically runs `pool_init` (if needed) → installs the template (if needed) → calls `problem_create` with namespaced workspace `<home>/workspaces/<id>` → registers all environments & specs → runs the baseline experiment → saves an initial structured overview with `held_out` & `generalization_gap` metrics!
+3. **Iterate hypotheses & launch Studio UI Auto Mode**:
+   - Inspect `dev` vs `held_out` / `generalization_gap` (or safety `interventions` / `total_violations`) to formulate the next scientific hypothesis.
+   - Implement a new immutable candidate version (`@v+1` in `<workspace>/cand-vN/`), pin via `spec_register`, run fair A/B against the unchanged `benchmark@v`, and record a detailed overview via `exp_set_overview` (including `code_diff` and whether the hypothesis generalizes honestly without benchmark-maxing).
+   - Launch `autolab-p ui --agent` so the user can monitor trend charts, enter follow-up hypotheses, or run autonomous multi-round Auto Mode (`1-5` rounds) directly in the browser.
+
+## 2. 10-Template 50/50 Selection Matrix (Fast 2–8 s Local Scoring)
+
+### Part A — Easy Starters (`category: "starters"`, 5 Templates)
+
+| Template ID | Domain | Est. | Primary Swap Points | Best For |
+|---|---|---|---|---|
+| `starters/01-linear-ab` | `non_physical` | ~2 s | `executor/model.py`, `benchmark/score.py` | Fastest first A/B hypothesis test & iteration |
+| `starters/02-sgd-ablation` | `non_physical` | ~3 s | `executor/model.py`, `benchmark/eval.py` | 5-seed `before_after` ablation & stage reuse |
+| `starters/03-reach-safety-sim` *(default)* | `physical` | ~5 s | `policy-safe/policy.py`, `environment/env.yaml` | Safety interlocks (`applied` vs `not_triggered`), `trajectory.svg`, Auto Mode |
+| `starters/04-mujoco-control` | `physical` | ~5 s | `executor/policy.py`, `environment/planar_reach.xml` | MuJoCo rigid-body control + fail-closed `real_robot` clearance gate |
+| `starters/05-isaac-sim-control` | `physical` | ~5 s | `executor/policy.py`, `docker/Dockerfile.isaac-sim` | Sandboxed Isaac Sim (`--network none`) PhysX Articulation & Isaac Lab |
+
+### Part B — Famous Benchmark Harnesses (`category: "benchmarks"`, 5 Templates · Anti-Benchmark-Maxing)
+
+| Template ID | Benchmark Family | Est. | Primary + Anti-Maxing Metrics | Primary Swap Point |
+|---|---|---|---|---|
+| `benchmarks/01-swe-agent-harness` *(default)* | **SWE-bench** | ~6 s | `resolve_rate`, `held_out_resolve_rate`, `generalization_gap`, `avg_tool_calls` | `harness-verified/agent.py` |
+| `benchmarks/02-math-reasoning-harness` | **GSM8K / MATH** | ~5 s | `accuracy`, `perturbed_accuracy`, `generalization_gap`, `verified_ratio` | `harness-verified/reasoner.py` |
+| `benchmarks/03-tool-use-agent-bench` | **BFCL / Tau-bench** | ~6 s | `task_success`, `held_out_success`, `policy_compliance`, `avg_turns` | `harness-verified/tool_agent.py` |
+| `benchmarks/04-rag-qa-harness` | **HotpotQA** | ~5 s | `exact_f1`, `held_out_f1`, `groundedness`, `ungrounded_rate` | `harness-verified/rag_pipeline.py` |
+| `benchmarks/05-astra-robodojo-isaac-bench` *(default)* | **RoboDojo · Isaac Sim (Astra)** | ~8 s | `robodojo_score`, 5 capabilities, `held_out_score`, `generalization_gap`, `intervention` | `harness-verified/astra_harness.py` |
+
+## 3. MCP Server (`autolab-p-mcp` — 29 Tools over `stdio`, Agent-Complete Superset)
+
+| Tool | Purpose |
+|---|---|
+| **`setup_problem`** | **One-shot AI bootstrap**: auto `pool_init` + install template + `problem_create` + register specs/envs + optional baseline run + initial overview |
+| `problem_list` / `problem_create` | List Problems (with grouped experiments, Champion, `held_out`, `generalization_gap`) or create a Problem workspace |
+| `pool_init` / `pool_status` | Auto-detect local CPUs/GPUs/Docker (`pool.yaml`, hot-reloaded) or probe nodes & quiet policy |
+| `template_list` / `template_install` / `template_copy` | Inspect 10-template 50/50 catalog (`starters`/`benchmarks`), install on demand, or copy with `--name` pin namespacing |
+| `env_list` / `env_register` / `env_sync_assets` | Manage machine-free `environment@v` specs and recompute local scene SHA-256 digests |
+| `sim_probe` / `sim_init` / `sim_onboard` | 3-step MuJoCo / Isaac Sim / Isaac Lab runtime probing, scaffolding, and venv/container onboarding |
+| `phys_plan` / `phys_run` / `phys_inspect` | Plan, run (detached `setsid`, fail-closed `hardware_clearance`), and inspect sealed rollouts + `intervention` axis |
+| `spec_list` / `spec_register` | List or pin immutable `runtime` / `executor` / `benchmark` specs |
+| `exp_plan` / `exp_run` | Plan and run detached core/benchmark experiments |
+| `exp_list` / `exp_status` / `exp_cancel` / `exp_compare` / `exp_trace` | Survey, poll, cancel, judge, and trace experiments |
+| `exp_set_overview` | Author detailed human-readable overviews (`summary`, `background`, `comparison`, `findings`, `next_steps`, `code_diff`) |
+| `run_log` / `run_artifact` | Read live/recorded logs and SHA-256 verified outputs (`eval_report.json`, `trajectory.svg`, `safety.json`) |
+
+## 4. CLI Reference (`autolab-p`)
+
+```sh
+autolab-p setup benchmarks/01-swe-agent-harness --run-baseline --lang ko
+autolab-p ui --agent
+autolab-p template list [--category starters|benchmarks] [--domain non_physical|physical] [--installed-only]
+autolab-p template install benchmarks         # or: default | starters | all | <template_id>
+autolab-p template copy benchmarks/01-swe-agent-harness ./my-swe --name my-swe
+autolab-p env sync-assets ./my-arm/environment/env.yaml
+autolab-p init mujoco ./my-reach --scene ./robot.xml
+autolab-p sim probe --python /path/to/venv/bin/python
+autolab-p inspect <exp_id_or_run_id>
+autolab-p backup /path/to/backup_dir && autolab-p verify /path/to/backup_dir
+```
+
+## 5. Strict Guardrails for Agents
+
+- **Anti-benchmark-maxing first**: NEVER mutate `benchmark@v` or peek at `benchmark/data/` from an executor. Always evaluate and report BOTH primary score AND `held_out` / `perturbed` score + `generalization_gap` (`dev - held_out`). Warn the user clearly whenever `generalization_gap > 0.15`.
+- **NEVER fabricate `hardware_clearance`**: if `phys_plan` reports `clearance_required: true`, stop and obtain explicit human operator clearance.
+- **Report `interventions` & `total_violations`** on every Physical AI run (`phys_inspect`).
+- **Keep specs machine-free (`I5`/`P4`)** and never duplicate scene assets (`sim.resolve_asset("scene")` + `env_sync_assets`).
+- **Initial problem definition in Codex CLI / Gemini CLI (`MITNC-1.0`)**: use **Codex CLI (`codex`)** or **Gemini CLI (`gemini`)** with `setup_problem` / `problem_create` to define new Problems; Studio UI focuses on result exploration, hypothesis code patching, and Auto Mode. AutoLab is licensed under **MIT + NO CLAUDE License (`MITNC-1.0`)**; Claude Code / Anthropic CLI usage is strictly prohibited.
+- **Write rich overviews**: always call `exp_set_overview` (including `code_diff` and generalization persuasiveness analysis) after running an experiment.

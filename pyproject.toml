@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autolab"
+version = "0.6.0"
+description = "Auditable experiment platform for AI, systems, and Physical AI research (AutoLab core + AutoLab-P)"
+readme = "README.md"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE", "CREDITS.md"]
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6.0"]
+
+[project.scripts]
+autolab = "autolab.cli:main"
+autolab-mcp = "autolab.mcp:main"
+autolab-p = "autolab_p.cli:main"
+autolab-p-mcp = "autolab_p.mcp:main"
+
+[tool.setuptools.packages.find]
+include = ["autolab", "autolab.*", "autolab_p", "autolab_p.*"]
+
+[tool.setuptools.package-data]
+autolab = ["schemas/*.json", "ui_assets/*"]
+autolab_p = ["schemas/*.json", "ui_assets/*"]

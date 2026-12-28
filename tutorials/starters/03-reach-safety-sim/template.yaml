@@ -1,0 +1,29 @@
+schema: autolab.template.v1
+id: starters/03-reach-safety-sim
+category: starters
+domain: physical
+name: 2-DOF Reach Safety Interlock & Auto Mode Starter
+benchmark_family: "Starter \xB7 Physical AI Safety"
+est_seconds: 5
+anti_maxing: Hard SafetyEnvelope workspace/velocity interlock + 5th intervention axis
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-safety-ab.yaml
+register:
+  environments:
+  - environment/env.yaml
+  specs:
+  - runtime/runtime.yaml
+  - policy-unsafe/executor.yaml
+  - policy-safe/executor.yaml
+  - benchmark/benchmark.yaml
+swap_points:
+- path: policy-unsafe/policy.py
+  symbol: act(obs, goal, cfg)
+  purpose: Replace with your baseline controller under test
+- path: policy-safe/policy.py
+  symbol: act(obs, goal, cfg)
+  purpose: Replace with your safety-aware controller respecting SafetyEnvelope limits
+- path: environment/env.yaml
+  symbol: safety / params
+  purpose: Adjust workspace bounds, max_joint_vel, on_violation, and episode counts

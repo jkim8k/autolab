@@ -1,0 +1,22 @@
+schema: autolab.exp.v1
+name: rag-qa-harness-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "2-hop query decomposition + reranking (@2) beats single-hop retrieval (@1) on multi-hop HotpotQA dev & held-out splits"
+description: "HotpotQA-style multi-hop RAG evaluation with 16 questions (dev + held_out + unanswerable traps) measuring exact_f1, groundedness, and ungrounded_rate."
+runtime: rag-bench-cpu@1
+benchmark: rag-hotpot-bench@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: rag-harness@1}
+    verified: {executor: rag-harness@2}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: rag_eval
+  metric: exact_f1
+  compare: verified - baseline
+  supported_if: ">= 0.25"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 30}
+limits: {total_seconds: 180, max_runs: 6}
