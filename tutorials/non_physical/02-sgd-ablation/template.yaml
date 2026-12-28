@@ -1,0 +1,24 @@
+schema: autolab.template.v1
+id: non_physical/02-sgd-ablation
+category: non_physical
+name: Multi-Seed SGD Ablation & Stage Reuse
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-before-after.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - executor/executor.yaml
+    - executor-2/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: executor/model.py
+    symbol: train_sgd(cfg, seed)
+    purpose: Replace with your baseline training loop and optimizer
+  - path: executor-2/model.py
+    symbol: train_sgd(cfg, seed)
+    purpose: Replace with your ablated/preprocessed variant (@2)
+  - path: benchmark/eval.py
+    symbol: evaluate(stage_dir, data_dir)
+    purpose: Replace with your held-out test set and classification/regression scorer

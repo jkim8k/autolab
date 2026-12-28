@@ -1,0 +1,14 @@
+schema: autolab.exp.v1
+name: threshold-before-after
+version: "1"
+evidence_tier: smoke
+hypothesis: "a learned threshold separates the labelled points better than the starting threshold 0"
+runtime: cpu-python@1
+executor: fit-threshold@1
+benchmark: separation@1
+design:
+  kind: before_after
+  params: {rounds: 30}
+seeds: [1, 2]
+criteria: {evaluator: accuracy, metric: accuracy, compare: after - before, supported_if: ">= 0.1", not_supported_if: "<= 0.0"}
+compute: {max_seconds_per_run: 90}

@@ -1,0 +1,1 @@
+{"schema": "autolab_p.handover_tasks.v1", "min_episodes": 10, "description": "Sealed reference for multi-participant handover retention and room transcript verification"}

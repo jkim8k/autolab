@@ -1,0 +1,13 @@
+#usda 1.0
+(
+    defaultPrim = "HandoverCell"
+    metersPerUnit = 1.0
+    upAxis = "Z"
+)
+
+def Xform "HandoverCell" {
+    def Xform "MobileArm" {}
+    def Xform "TableArm" {}
+    def Xform "TargetObject" {}
+    def Xform "GoalBin" {}
+}

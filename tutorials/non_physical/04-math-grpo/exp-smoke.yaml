@@ -1,0 +1,19 @@
+schema: autolab.exp.v1
+name: math-grpo-smoke
+version: "1"
+evidence_tier: smoke
+hypothesis: "pipeline check (no performance claim): 4 GRPO steps on the base model do not lower greedy accuracy on 32 fixed rows"
+runtime: math-grpo-torch@2
+executor: grpo@1
+benchmark: arith-32-smoke@1
+design:
+  kind: ab
+  arms:
+    base: {executor: null, max_seconds_per_run: 300}
+    grpo:
+      params: {learning_rate: 0.0005, max_steps: 4, batch_size: 4, num_generations: 4, max_completion_length: 32,
+               logging_steps: 1, train_rows: 64}
+seeds: [1]
+criteria: {evaluator: greedy, metric: accuracy, compare: grpo - base, supported_if: ">= 0.0", not_supported_if: "< 0.0"}
+compute: {max_seconds_per_run: 600}
+limits: {total_seconds: 1200, max_runs: 3}

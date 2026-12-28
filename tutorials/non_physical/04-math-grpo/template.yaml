@@ -1,0 +1,24 @@
+schema: autolab.template.v1
+id: non_physical/04-math-grpo
+category: non_physical
+name: Real LLM Post-Training (TRL GRPO)
+evidence_tier: real
+hardware: gpu
+entry_exp: exp-t12.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - executor/executor.yaml
+    - bench-smoke/benchmark.yaml
+    - bench-300/benchmark.yaml
+swap_points:
+  - path: executor/train.py
+    symbol: main()
+    purpose: Replace base model cache name, dataset SHA-256, and GRPOTrainer hyperparameters
+  - path: executor/reward.py
+    symbol: judge(completion, answer)
+    purpose: Replace with your own verifiable task reward and format validator
+  - path: bench-300/greedy.py
+    symbol: main()
+    purpose: Replace with your held-out decoding and evaluation benchmark
