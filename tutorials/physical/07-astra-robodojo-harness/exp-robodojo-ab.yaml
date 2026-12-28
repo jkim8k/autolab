@@ -1,0 +1,26 @@
+schema: autolab.exp.v1
+name: astra-robodojo-cpu-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Sensor-only Astra skill harness (robodojo-astra@1) outperforms stateless reactive baseline (robodojo-reactive@1) across all 5 RoboDojo capabilities (Generalization, Memory, Precision, Long-Horizon, Open-Vocabulary) with zero safety violations"
+runtime: robodojo-cpu@1
+benchmark: robodojo-eval@1
+environment: robodojo-suite@1
+design:
+  kind: ab
+  arms:
+    reactive:
+      executor: robodojo-reactive@1
+      params: {backend: kinematic_sim, max_turns_per_task: 16}
+    astra:
+      executor: robodojo-astra@1
+      params: {backend: kinematic_sim, planner_backend: heuristic_astra, max_turns_per_task: 16}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: robodojo_5cap
+  metric: overall_success_rate
+  compare: "astra - reactive"
+  supported_if: ">= 0.50"
+  not_supported_if: "<= 0.05"
+compute: {max_seconds_per_run: 120}
+limits: {total_seconds: 900, max_runs: 6}

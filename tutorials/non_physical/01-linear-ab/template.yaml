@@ -1,0 +1,24 @@
+schema: autolab.template.v1
+id: non_physical/01-linear-ab
+category: non_physical
+name: Linear A/B Comparison & Iteration
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-ab.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - executor/executor.yaml
+    - executor-2/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: executor/model.py
+    symbol: fit_model(cfg, seed)
+    purpose: Replace with your baseline training or inference algorithm
+  - path: executor-2/model.py
+    symbol: fit_model(cfg, seed)
+    purpose: Replace with your candidate algorithm (@2) for follow-up comparisons
+  - path: benchmark/score.py
+    symbol: evaluate(stage_dir, data_dir, evaluator_name)
+    purpose: Replace with your own held-out dataset and evaluation metric

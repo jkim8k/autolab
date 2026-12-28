@@ -1,0 +1,25 @@
+schema: autolab.template.v1
+id: physical/02-sim-to-sim-transfer
+category: physical
+name: Sim-to-Sim Dynamics Transfer (Per-Arm Environments)
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-sim2sim-ab.yaml
+register:
+  environments:
+    - env-nominal/env.yaml
+    - env-perturbed/env.yaml
+  specs:
+    - runtime/runtime.yaml
+    - policy/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: policy/policy.py
+    symbol: act(obs, goal, cfg)
+    purpose: Replace with your robust or adaptive controller evaluated across dynamics shifts
+  - path: env-nominal/env.yaml
+    symbol: params
+    purpose: Define your nominal simulator dynamics and safety envelope
+  - path: env-perturbed/env.yaml
+    symbol: params / simulator.domain_randomization
+    purpose: Define your perturbed transfer dynamics (mass, friction, latency, noise)

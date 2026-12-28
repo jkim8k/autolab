@@ -1,0 +1,18 @@
+schema: autolab.exp.v1
+name: sim2sim-perturbed-single
+version: "1"
+evidence_tier: smoke
+hypothesis: "Measure adaptive-ctrl@1 success_rate under perturbed cart-dynamics@2 (+35% mass, high friction, 3-step delay)"
+runtime: transfer-cpu@1
+executor: adaptive-ctrl@1
+benchmark: transfer-eval@1
+environment: cart-dynamics@2
+design:
+  kind: single
+  params: {kp: 2.2, kd: 0.65}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: transfer
+  metric: success_rate
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 240, max_runs: 3}

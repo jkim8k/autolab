@@ -1,0 +1,27 @@
+schema: autolab_p.environment.v1
+name: robot-cell
+version: "1"
+description: "Real-robot 7-DOF manipulator cell requiring explicit hardware_clearance before any execution"
+evidence_tier: real
+mode: real_robot
+simulator:
+  engine: hardware-bridge
+  timestep_s: 0.002
+  max_episode_steps: 200
+embodiment:
+  kind: arm_7dof
+  dof: 7
+  sensors: [joint_pos, joint_vel, ft_sensor]
+safety:
+  workspace_bounds:
+    low: [-0.6, -0.6, 0.05]
+    high: [0.6, 0.6, 0.9]
+  max_joint_vel: 0.8
+  max_force_n: 15.0
+  max_steps: 200
+  watchdog_s: 0.02
+  on_violation: e_stop
+  require_clearance: true
+params:
+  episodes_per_seed: 10
+  goal_tolerance: 0.04

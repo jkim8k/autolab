@@ -1,0 +1,17 @@
+schema: autolab.benchmark.v1
+name: handover-abcd-eval
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/spec.json]
+  digest: "sha256:b1fdbe0bde1a1e8409b17924e4c32b7023dc1d89015004858d13fe683c851b96"
+evaluators:
+  - {name: strict_abcd, entry: score.py, version: "1"}
+  - {name: goal_only, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: joint_abc_rate, higher_is_better: true}
+  secondary: [goal_rate, collab_rate, validity_rate, evidence_rate, overlap_rate]
+  intervals: wilson95
