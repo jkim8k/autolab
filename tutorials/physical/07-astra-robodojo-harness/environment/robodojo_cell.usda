@@ -1,0 +1,15 @@
+#usda 1.0
+(
+    defaultPrim = "RoboDojoCell"
+    metersPerUnit = 1.0
+    upAxis = "Z"
+)
+
+def Xform "RoboDojoCell" {
+    def Xform "Arm7DOF" {}
+    def Xform "WorkTable" {}
+    def Xform "PegSlot" {}
+    def Xform "SortZoneA" {}
+    def Xform "SortZoneB" {}
+    def Xform "OccluderScreen" {}
+}

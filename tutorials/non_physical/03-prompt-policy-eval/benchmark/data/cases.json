@@ -1,0 +1,422 @@
+[
+  {
+    "id": "case-001",
+    "needs_json": false,
+    "needs_unit": true,
+    "tolerance": 0.04,
+    "difficulty": 0.0555
+  },
+  {
+    "id": "case-002",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0563
+  },
+  {
+    "id": "case-003",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.08,
+    "difficulty": 0.0439
+  },
+  {
+    "id": "case-004",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.08,
+    "difficulty": 0.0879
+  },
+  {
+    "id": "case-005",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.06,
+    "difficulty": 0.0378
+  },
+  {
+    "id": "case-006",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.1,
+    "difficulty": 0.0665
+  },
+  {
+    "id": "case-007",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.08,
+    "difficulty": 0.0135
+  },
+  {
+    "id": "case-008",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.08,
+    "difficulty": 0.0863
+  },
+  {
+    "id": "case-009",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.08,
+    "difficulty": 0.0646
+  },
+  {
+    "id": "case-010",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.08,
+    "difficulty": 0.0613
+  },
+  {
+    "id": "case-011",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.0655
+  },
+  {
+    "id": "case-012",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0458
+  },
+  {
+    "id": "case-013",
+    "needs_json": false,
+    "needs_unit": true,
+    "tolerance": 0.08,
+    "difficulty": 0.0867
+  },
+  {
+    "id": "case-014",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.06,
+    "difficulty": 0.0679
+  },
+  {
+    "id": "case-015",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0236
+  },
+  {
+    "id": "case-016",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.1,
+    "difficulty": 0.0452
+  },
+  {
+    "id": "case-017",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.1,
+    "difficulty": 0.0467
+  },
+  {
+    "id": "case-018",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.0767
+  },
+  {
+    "id": "case-019",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.08,
+    "difficulty": 0.069
+  },
+  {
+    "id": "case-020",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.06,
+    "difficulty": 0.0652
+  },
+  {
+    "id": "case-021",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.03
+  },
+  {
+    "id": "case-022",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.1,
+    "difficulty": 0.0561
+  },
+  {
+    "id": "case-023",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.06,
+    "difficulty": 0.0402
+  },
+  {
+    "id": "case-024",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.1,
+    "difficulty": 0.0627
+  },
+  {
+    "id": "case-025",
+    "needs_json": false,
+    "needs_unit": true,
+    "tolerance": 0.1,
+    "difficulty": 0.0664
+  },
+  {
+    "id": "case-026",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0167
+  },
+  {
+    "id": "case-027",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.034
+  },
+  {
+    "id": "case-028",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.06,
+    "difficulty": 0.0452
+  },
+  {
+    "id": "case-029",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.06,
+    "difficulty": 0.0138
+  },
+  {
+    "id": "case-030",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.06,
+    "difficulty": 0.0663
+  },
+  {
+    "id": "case-031",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.12,
+    "difficulty": 0.0795
+  },
+  {
+    "id": "case-032",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.08,
+    "difficulty": 0.0294
+  },
+  {
+    "id": "case-033",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.08,
+    "difficulty": 0.0635
+  },
+  {
+    "id": "case-034",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.06,
+    "difficulty": 0.0426
+  },
+  {
+    "id": "case-035",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.024
+  },
+  {
+    "id": "case-036",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.1,
+    "difficulty": 0.0811
+  },
+  {
+    "id": "case-037",
+    "needs_json": false,
+    "needs_unit": true,
+    "tolerance": 0.1,
+    "difficulty": 0.0634
+  },
+  {
+    "id": "case-038",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.1,
+    "difficulty": 0.0667
+  },
+  {
+    "id": "case-039",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.0433
+  },
+  {
+    "id": "case-040",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.08,
+    "difficulty": 0.0392
+  },
+  {
+    "id": "case-041",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0731
+  },
+  {
+    "id": "case-042",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0371
+  },
+  {
+    "id": "case-043",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.04,
+    "difficulty": 0.0198
+  },
+  {
+    "id": "case-044",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.1,
+    "difficulty": 0.0748
+  },
+  {
+    "id": "case-045",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.0233
+  },
+  {
+    "id": "case-046",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.12,
+    "difficulty": 0.0321
+  },
+  {
+    "id": "case-047",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.086
+  },
+  {
+    "id": "case-048",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.0177
+  },
+  {
+    "id": "case-049",
+    "needs_json": false,
+    "needs_unit": true,
+    "tolerance": 0.04,
+    "difficulty": 0.0385
+  },
+  {
+    "id": "case-050",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.077
+  },
+  {
+    "id": "case-051",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0108
+  },
+  {
+    "id": "case-052",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.04,
+    "difficulty": 0.0633
+  },
+  {
+    "id": "case-053",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.06,
+    "difficulty": 0.0572
+  },
+  {
+    "id": "case-054",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0641
+  },
+  {
+    "id": "case-055",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.04,
+    "difficulty": 0.024
+  },
+  {
+    "id": "case-056",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.04,
+    "difficulty": 0.0549
+  },
+  {
+    "id": "case-057",
+    "needs_json": false,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.0765
+  },
+  {
+    "id": "case-058",
+    "needs_json": true,
+    "needs_unit": true,
+    "tolerance": 0.12,
+    "difficulty": 0.0251
+  },
+  {
+    "id": "case-059",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.12,
+    "difficulty": 0.0332
+  },
+  {
+    "id": "case-060",
+    "needs_json": true,
+    "needs_unit": false,
+    "tolerance": 0.08,
+    "difficulty": 0.0471
+  }
+]

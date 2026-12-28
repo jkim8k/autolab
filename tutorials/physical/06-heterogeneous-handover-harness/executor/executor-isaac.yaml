@@ -1,0 +1,23 @@
+schema: autolab.executor.v1
+name: handover-harness-isaac
+version: "1"
+evidence_tier: smoke
+entry: run_harness.py
+files: [run_harness.py, harness.py, protocol.py, dual_loop.py, worlds.py]
+requires:
+  runtime_provides: [python3, isaacsim]
+  compute: {kind: gpu, min_vram_gb: 8}
+params:
+  autolab_p_env: {type: string, default: ""}
+  fault_mode: {type: string, default: "readiness_drop"}
+  backend: {type: string, default: "isaac_sim"}
+  readiness_ttl_s: {type: number, default: 1.0}
+  max_replans: {type: integer, default: 3}
+outputs:
+  - {name: episodes.jsonl, kind: file, required: true}
+  - {name: safety.json, kind: file, required: true}
+  - {name: trajectory.json, kind: file, required: true}
+  - {name: room.jsonl, kind: file, required: true}
+  - {name: handover.jsonl, kind: file, required: true}
+  - {name: plans.jsonl, kind: file, required: true}
+  - {name: observations.jsonl, kind: file, required: true}

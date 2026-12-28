@@ -1,0 +1,25 @@
+schema: autolab.exp.v1
+name: sim2sim-transfer-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "The same nominal PD controller suffers >= 0.25 success_rate drop under +35% mass, high friction, and 3-step actuation delay (cart-dynamics@2 vs @1)"
+runtime: transfer-cpu@1
+executor: adaptive-ctrl@1
+benchmark: transfer-eval@1
+environment:
+  nominal: cart-dynamics@1
+  perturbed: cart-dynamics@2
+design:
+  kind: ab
+  arms:
+    nominal: {params: {kp: 2.2, kd: 0.65}}
+    perturbed: {params: {kp: 2.2, kd: 0.65}}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: transfer
+  metric: success_rate
+  compare: nominal - perturbed
+  supported_if: ">= 0.25"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 360, max_runs: 6}

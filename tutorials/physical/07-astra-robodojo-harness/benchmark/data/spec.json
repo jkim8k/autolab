@@ -1,0 +1,19 @@
+{
+ "capabilities": [
+  "generalization",
+  "memory",
+  "precision",
+  "long_horizon",
+  "open_vocabulary"
+ ],
+ "min_episodes": 5,
+ "required_xpolicylab_cmds": [
+  "HELLO",
+  "PREPARE_CASE",
+  "RESET",
+  "INFER",
+  "TRIAL_END",
+  "CLOSE"
+ ],
+ "schema": "autolab_p.robodojo_eval_contract.v1"
+}

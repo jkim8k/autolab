@@ -1,0 +1,25 @@
+schema: autolab.template.v1
+id: physical/06-heterogeneous-handover-harness
+category: physical
+name: Dual-Loop Heterogeneous Handover Harness (4-Axis A/B/C/D)
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-handover-ab.yaml
+register:
+  environments:
+    - environment/env-kinematic.yaml
+  specs:
+    - runtime/runtime-cpu.yaml
+    - executor/executor-naive.yaml
+    - executor/executor-harness.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: executor/dual_loop.py
+    symbol: CardSelector
+    purpose: Replace high-level skill selector, host gate, or fault-recovery policy
+  - path: executor/worlds.py
+    symbol: KinematicHandoverWorld
+    purpose: Subclass or swap with your own kinematic or Isaac Sim PhysX handover world
+  - path: benchmark/score.py
+    symbol: evaluate_episode_abcd(...)
+    purpose: Customize independent post-run 4-axis A/B/C/D grading rules

@@ -1,0 +1,26 @@
+schema: autolab.exp.v1
+name: astra-robodojo-isaac-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Sensor-only Astra skill harness (robodojo-astra-isaac@1) outperforms stateless reactive baseline (robodojo-reactive-isaac@1) across all 5 RoboDojo capabilities in real Isaac Sim PhysX (robodojo-isaac@1) with zero force-envelope violations"
+runtime: isaac-robodojo-sim@1
+benchmark: robodojo-eval@1
+environment: robodojo-isaac@1
+design:
+  kind: ab
+  arms:
+    reactive:
+      executor: robodojo-reactive-isaac@1
+      params: {backend: isaac_sim, max_turns_per_task: 16}
+    astra:
+      executor: robodojo-astra-isaac@1
+      params: {backend: isaac_sim, planner_backend: heuristic_astra, max_turns_per_task: 16}
+seeds: [1, 2]
+criteria:
+  evaluator: robodojo_5cap
+  metric: overall_success_rate
+  compare: "astra - reactive"
+  supported_if: ">= 0.50"
+  not_supported_if: "<= 0.05"
+compute: {max_seconds_per_run: 300}
+limits: {total_seconds: 1200, max_runs: 4}

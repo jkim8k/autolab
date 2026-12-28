@@ -1,0 +1,10 @@
+schema: autolab.runtime.v1
+name: isaac-robodojo-sim
+version: "1"
+evidence_tier: real
+variants:
+  - match: {accelerator: nvidia}
+    kind: venv
+    lock: requirements-isaac.lock
+    python: "3.12"
+provides: [python3, isaacsim]

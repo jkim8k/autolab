@@ -1,0 +1,31 @@
+schema: autolab_p.environment.v1
+name: hetero-handover-sim
+version: "1"
+description: "Heterogeneous two-robot handover (mobile_arm -> table_arm) on deterministic CPU kinematic/contact simulator"
+evidence_tier: smoke
+mode: sim
+simulator:
+  engine: kinematic_sim
+  version: "1.0"
+  timestep_s: 0.05
+  max_episode_steps: 120
+embodiment:
+  kind: heterogeneous_mobile_and_table_arms
+  dof: 13
+  sensors: [joint_pos, gripper_gap, fingertip_contact, object_pose]
+safety:
+  workspace_bounds:
+    low: [-1.0, -0.8, 0.0]
+    high: [1.0, 0.8, 1.2]
+  max_joint_vel: 2.0
+  max_force_n: 20.0
+  max_steps: 120
+  watchdog_s: 0.2
+  on_violation: stop
+  require_clearance: false
+params:
+  episodes_per_seed: 6
+  fault_mode: readiness_drop
+  bin_bounds:
+    low: [0.42, -0.18, 0.0]
+    high: [0.78, 0.18, 0.25]
