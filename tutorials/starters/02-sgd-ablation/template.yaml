@@ -1,0 +1,28 @@
+schema: autolab.template.v1
+id: starters/02-sgd-ablation
+category: starters
+domain: non_physical
+name: Multi-Seed SGD Ablation & Stage Reuse
+benchmark_family: "Starter \xB7 Ablation & Reuse"
+est_seconds: 3
+anti_maxing: 5-seed before_after paired evaluation + immutable stage reuse
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-before-after.yaml
+register:
+  environments: []
+  specs:
+  - runtime/runtime.yaml
+  - executor/executor.yaml
+  - executor-2/executor.yaml
+  - benchmark/benchmark.yaml
+swap_points:
+- path: executor/model.py
+  symbol: train_sgd(cfg, seed)
+  purpose: Replace with your baseline training loop and optimizer
+- path: executor-2/model.py
+  symbol: train_sgd(cfg, seed)
+  purpose: Replace with your ablated/preprocessed variant (@2)
+- path: benchmark/eval.py
+  symbol: evaluate(stage_dir, data_dir)
+  purpose: Replace with your held-out test set and classification/regression scorer

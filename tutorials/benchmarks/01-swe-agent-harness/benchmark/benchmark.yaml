@@ -1,0 +1,16 @@
+schema: autolab.benchmark.v1
+name: swe-micro-bench
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/tasks.json]
+  digest: "sha256:6361fd013f4a72c41549b132801b67e1dae425a40659ef6cbd2532c3323a2086"
+evaluators:
+  - {name: swe_eval, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: resolve_rate, higher_is_better: true}
+  secondary: [dev_resolve_rate, held_out_resolve_rate, generalization_gap, avg_tool_calls]
+  intervals: wilson95

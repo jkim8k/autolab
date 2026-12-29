@@ -1,0 +1,28 @@
+schema: autolab.template.v1
+id: benchmarks/03-tool-use-agent-bench
+category: benchmarks
+domain: non_physical
+name: BFCL / Tau-bench Tool-Use & Policy Guardrail Harness
+benchmark_family: BFCL / Tau-bench
+est_seconds: 6
+anti_maxing: "16 multi-turn DB/API scenarios (normal + policy traps) tracking held_out_success & policy_compliance"
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-tool-ab.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - harness-baseline/executor.yaml
+    - harness-verified/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: harness-verified/tool_agent.py
+    symbol: ToolUseHarness.run_scenario
+    purpose: Replace with your LLM function-calling router, schema check, and policy engine
+  - path: benchmark/data/scenarios.json
+    symbol: scenarios[]
+    purpose: Swap in your domain API workflows or BFCL / Tau-bench task slices
+  - path: benchmark/score.py
+    symbol: evaluate(stage_dir, data_dir)
+    purpose: Customize stateful mock APIs and policy violation audits

@@ -1,0 +1,29 @@
+schema: autolab.template.v1
+id: starters/04-mujoco-control
+category: starters
+domain: physical
+name: MuJoCo Rigid-Body Control & Real-Robot Clearance Gate
+benchmark_family: "Starter \xB7 MuJoCo Physics"
+est_seconds: 5
+anti_maxing: Inline SHA-256 MJCF asset pin + fail-closed real_robot clearance gate
+evidence_tier: smoke
+hardware: mujoco
+entry_exp: exp-mujoco-ab.yaml
+register:
+  environments:
+  - environment/env.yaml
+  - environment/env-real.yaml
+  specs:
+  - runtime/runtime.yaml
+  - executor/executor.yaml
+  - benchmark/benchmark.yaml
+swap_points:
+- path: executor/policy.py
+  symbol: make_policy(cfg)
+  purpose: Replace with your MuJoCo controller, reset_fn, reward_fn, and success_fn
+- path: environment/planar_reach.xml
+  symbol: <mujoco>
+  purpose: Replace with your MJCF scene (update assets[0].digest in environment/env.yaml)
+- path: environment/env.yaml
+  symbol: safety / assets
+  purpose: Configure embodiment DOF, SafetyEnvelope limits, and pinned scene digest

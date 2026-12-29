@@ -1,0 +1,18 @@
+schema: autolab.executor.v1
+name: rag-harness
+version: "2"
+evidence_tier: smoke
+entry: run.py
+files: [run.py, rag_pipeline.py]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  query_decompose: {type: boolean, default: true}
+  top_k: {type: integer, default: 3}
+  rerank: {type: boolean, default: true}
+  grounding_check: {type: boolean, default: true}
+  abstain_threshold: {type: number, default: 0.2}
+outputs:
+  - {name: harness.py, kind: file, required: true}
+  - {name: harness_config.json, kind: file, required: true}

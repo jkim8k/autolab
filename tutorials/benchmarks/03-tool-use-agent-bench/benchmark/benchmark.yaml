@@ -1,0 +1,16 @@
+schema: autolab.benchmark.v1
+name: tool-use-bench
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/scenarios.json]
+  digest: "sha256:00c5bb01cf87842fcfcd5dd8937cbde22b1b1c05719fa0d8badae2b898708284"
+evaluators:
+  - {name: tool_eval, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: task_success, higher_is_better: true}
+  secondary: [dev_success, held_out_success, generalization_gap, policy_compliance, avg_turns]
+  intervals: wilson95
