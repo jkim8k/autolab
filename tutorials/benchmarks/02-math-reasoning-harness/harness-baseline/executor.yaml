@@ -1,0 +1,17 @@
+schema: autolab.executor.v1
+name: math-reasoner
+version: "1"
+evidence_tier: smoke
+entry: run.py
+files: [run.py, reasoner.py]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  decompose_steps: {type: boolean, default: false}
+  python_verifier: {type: boolean, default: false}
+  self_critique: {type: boolean, default: false}
+  max_retries: {type: integer, default: 1}
+outputs:
+  - {name: harness.py, kind: file, required: true}
+  - {name: harness_config.json, kind: file, required: true}

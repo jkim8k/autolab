@@ -1,0 +1,14 @@
+schema: autolab.runtime.v1
+name: mujoco-py
+version: "1"
+evidence_tier: real
+variants:
+  - match: {arch: x86_64, accelerator: cpu}
+    kind: venv
+    lock: requirements.lock
+    python: "3.12"
+  - match: {arch: x86_64, accelerator: nvidia}
+    kind: venv
+    lock: requirements.lock
+    python: "3.12"
+provides: [python3, mujoco]
