@@ -1,0 +1,542 @@
+"""Pure candidate staging sandbox & workspace scanner (P1/P3/P7/P8 — ZERO pipeline/ledger/network I/O).
+
+INPUT : (WorkspacePath, BackendProposal | files, patches & param_updates)
+OUTPUT: Frozen WorkspaceSpecs / StagedCandidate (cand-v<N+1>/, unified_diff, exp-v<N+1>.yaml)
+PURITY: Strictly filesystem staging with 0-write path-traversal, patch-match, YAML-overwrite, and compile() guards
+MODULE_VERSION 1.3 (1.2: patches, 64 KiB, charter; 1.3: independent parent_pin & baseline_pin for 5-role split)
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import difflib, json, os, re, shutil, tempfile
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+import yaml
+
+from .agent_backends import AutoModeError, BackendProposal
+
+MODULE_VERSION = "1.3"
+CHAMPION_FILE = ".autolab_champion.json"
+CHARTER_FILE = "program.md"
+_SAFE_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
+_MAX_SRC_BYTES = 65536
+_MAX_CHARTER_BYTES = 16384
+
+
+class _DictAccessMixin:
+    def __getitem__(self, key: str) -> Any:
+        return getattr(self, key)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return getattr(self, key, default)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class WorkspaceSpecs(_DictAccessMixin):
+    workspace: Path
+    runtime: str | None
+    benchmark: str | None
+    evaluator: str | None
+    metric: str | None
+    environment: str | None
+    executors: tuple[dict[str, Any], ...]
+    is_physical: bool
+    higher_is_better: bool = True
+    baseline_exp: dict[str, Any] | None = None
+    baseline_champion_pin: str | None = None
+
+
+@dataclass(frozen=True)
+class StagedCandidate(_DictAccessMixin):
+    cand_dir: Path
+    cand_yaml: Path
+    exp_yaml: Path
+    prev_pin: str
+    new_pin: str
+    version: int
+    code_diff: str
+    edit_summary: str
+    is_physical: bool
+    code_parent: str = ""
+    baseline_pin: str = ""
+    candidate_pin: str = ""
+
+
+def sanitize_project_name(raw: str | None, fallback: str = "my-project") -> str:
+    cand = re.sub(r"[^a-z0-9._-]+", "-", (raw or "").strip().lower()).strip("-._")[:32]
+    return cand if _SAFE_NAME_RE.fullmatch(cand) else fallback
+
+
+def assert_sim_only_workspace(
+    ws: Path | str | None = None, template_id: str | None = None, home: Path | str | None = None,
+) -> None:
+    """Fail-closed guard refusing hardware_in_loop / real_robot / clearance-gated workspaces."""
+    scan_dirs: list[Path] = []
+    if ws and Path(ws).is_dir():
+        scan_dirs.append(Path(ws))
+    elif template_id:
+        bases = (Path(home) / "tutorials" if home else None, Path(__file__).resolve().parents[1] / "tutorials")
+        for base in bases:
+            if base and (base / template_id).is_dir():
+                scan_dirs.append(base / template_id)
+                break
+    for root in scan_dirs:
+        for yp in sorted(root.rglob("*.yaml")):
+            try:
+                doc = yaml.safe_load(yp.read_text(encoding="utf-8"))
+            except (OSError, yaml.YAMLError) as err:
+                raise AutoModeError(
+                    "invalid_workspace_spec", f"Unreadable YAML during safety check {yp}: {err}", {"path": str(yp)}
+                ) from err
+            if not isinstance(doc, dict) or doc.get("schema") != "autolab_p.environment.v1":
+                continue
+            mode = doc.get("mode")
+            if mode in ("hardware_in_loop", "real_robot") or bool((doc.get("safety") or {}).get("require_clearance")):
+                pin = f"{doc.get('name')}@{doc.get('version')}"
+                raise AutoModeError(
+                    "auto_mode_hardware_forbidden",
+                    f"Auto Mode is forbidden for {mode!r} / clearance-gated environment {pin}",
+                    {"environment": pin, "mode": mode},
+                )
+
+
+def _baseline_champ_from_exp(edoc: Any) -> str | None:
+    if not isinstance(edoc, dict):
+        return None
+    design = edoc.get("design") or {}
+    if design.get("kind") == "ab":
+        arms = design.get("arms") or {}
+        cmp_s = str((edoc.get("criteria") or {}).get("compare") or "")
+        left = cmp_s.split(" - ")[0].strip() if " - " in cmp_s else ""
+        if left and isinstance(arms.get(left), dict) and arms[left].get("executor"):
+            return str(arms[left]["executor"])
+    return str(edoc["executor"]) if edoc.get("executor") else None
+
+
+def scan_workspace_specs(ws: Path | str) -> WorkspaceSpecs:
+    """Pure scan: WorkspacePath -> WorkspaceSpecs (sorted executors, runtime, benchmark, baseline exp)."""
+    ws = Path(ws)
+    rt_pin = bm_pin = bm_eval = bm_metric = env_pin = None
+    entry_rt = entry_bm = entry_env = None
+    baseline_exp, higher_is_better = None, True
+    mf_path = ws / "template.yaml"
+    if mf_path.is_file():
+        try:
+            mf = yaml.safe_load(mf_path.read_text(encoding="utf-8")) or {}
+            ep = ws / str(mf.get("entry_exp") or "")
+            if ep.is_file():
+                edoc = yaml.safe_load(ep.read_text(encoding="utf-8")) or {}
+                if isinstance(edoc, dict):
+                    baseline_exp = edoc
+                    entry_rt, entry_bm = edoc.get("runtime"), edoc.get("benchmark")
+                    if isinstance(edoc.get("environment"), str):
+                        entry_env = edoc.get("environment")
+        except (OSError, yaml.YAMLError) as err:
+            raise AutoModeError(
+                "invalid_workspace_spec", f"Unreadable manifest/entry exp in {ws}: {err}", {"path": str(mf_path)}
+            ) from err
+    execs: list[dict[str, Any]] = []
+    for yp in sorted(ws.rglob("*.yaml")):
+        try:
+            doc = yaml.safe_load(yp.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as err:
+            raise AutoModeError(
+                "invalid_workspace_spec", f"Unreadable workspace YAML {yp}: {err}", {"path": str(yp)}
+            ) from err
+        if not isinstance(doc, dict):
+            continue
+        sc = doc.get("schema")
+        pin = f"{doc.get('name')}@{doc.get('version')}" if doc.get("name") and doc.get("version") else None
+        if sc == "autolab.exp.v1" and baseline_exp is None and not yp.name.startswith("exp-v"):
+            baseline_exp = doc
+        elif sc == "autolab.runtime.v1" and pin and (not rt_pin or pin == entry_rt):
+            rt_pin = pin
+        elif sc == "autolab.benchmark.v1" and pin and (not bm_pin or pin == entry_bm):
+            bm_pin = pin
+            evals = doc.get("evaluators") or []
+            bm_eval = evals[0]["name"] if evals else "eval"
+            prim = (doc.get("metrics") or {}).get("primary") or {}
+            bm_metric = prim.get("name") or "score"
+            higher_is_better = bool(prim.get("higher_is_better", True))
+        elif sc == "autolab_p.environment.v1" and pin and (not env_pin or pin == entry_env):
+            env_pin = pin
+        elif sc == "autolab.executor.v1" and pin:
+            ver_s = str(doc.get("version") or "1")
+            ver_i = int(ver_s) if ver_s.isdigit() else 1
+            execs.append({"dir": yp.parent, "yaml": yp, "doc": doc, "name": doc["name"], "version": ver_i, "pin": pin})
+    execs.sort(key=lambda x: (x["version"], x["pin"]))
+    return WorkspaceSpecs(
+        workspace=ws, runtime=rt_pin, benchmark=bm_pin, evaluator=bm_eval, metric=bm_metric,
+        environment=env_pin, executors=tuple(execs), is_physical=bool(env_pin),
+        higher_is_better=higher_is_better, baseline_exp=baseline_exp,
+        baseline_champion_pin=_baseline_champ_from_exp(baseline_exp),
+    )
+
+
+workspace_specs = scan_workspace_specs
+
+
+def record_workspace_champion(ws: Path | str, pin: str, exp_id: str | None = None) -> str:
+    """Atomically persist the verified winning champion pin inside the workspace."""
+    ws = Path(ws)
+    target = ws / CHAMPION_FILE
+    ws.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".champ-", dir=str(ws))
+    try:
+        raw = json.dumps({"champion_pin": str(pin), "exp_id": exp_id}, indent=2, sort_keys=True) + "\n"
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(raw.encode("utf-8"))
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, target)
+    except Exception:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return str(pin)
+
+
+def load_workspace_champion(ws: Path | str) -> str | None:
+    target = Path(ws) / CHAMPION_FILE
+    if not target.is_file():
+        return None
+    try:
+        doc = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as err:
+        raise AutoModeError(
+            "corrupt_champion_record", f"Corrupt champion record {target}: {err}", {"path": str(target)},
+        ) from err
+    if not isinstance(doc, dict) or not isinstance(doc.get("champion_pin"), str):
+        raise AutoModeError(
+            "corrupt_champion_record", f"Champion record {target} must contain string champion_pin",
+            {"path": str(target)},
+        )
+    return doc["champion_pin"]
+
+
+def read_research_charter(ws: Path | str, *, max_bytes: int = _MAX_CHARTER_BYTES) -> str:
+    """Read optional workspace-root program.md (capped at 16 KiB UTF-8); returns '' when absent."""
+    target = Path(ws) / CHARTER_FILE
+    if not target.is_file():
+        return ""
+    raw = target.read_bytes()[:max_bytes]
+    return raw.decode("utf-8", errors="ignore").strip()
+
+
+def resolve_executor_by_pin(specs: WorkspaceSpecs, pin: str) -> dict[str, Any]:
+    """Fail-closed exact lookup of an executor pin in the workspace."""
+    by_pin = {e["pin"]: e for e in specs.executors}
+    if pin not in by_pin:
+        raise AutoModeError(
+            "unknown_executor_pin",
+            f"executor pin {pin!r} not found in workspace {specs.workspace} (available: {sorted(by_pin)})",
+            {"pin": pin, "available": sorted(by_pin)},
+        )
+    return by_pin[pin]
+
+
+def resolve_champion_executor(specs: WorkspaceSpecs, champion_pin: str | None = None) -> dict[str, Any]:
+    """Resolve the true verified champion executor (never blindly selecting unverified cand-vN)."""
+    if not specs.executors:
+        raise AutoModeError("incomplete_workspace", f"workspace {specs.workspace} has no executor specs")
+    by_pin = {e["pin"]: e for e in specs.executors}
+    if champion_pin and champion_pin in by_pin:
+        return by_pin[champion_pin]
+    saved = load_workspace_champion(specs.workspace)
+    if saved and saved in by_pin:
+        return by_pin[saved]
+    if specs.baseline_champion_pin and specs.baseline_champion_pin in by_pin:
+        return by_pin[specs.baseline_champion_pin]
+    non_cand = [e for e in specs.executors if not e["dir"].name.startswith("cand-v")]
+    return non_cand[-1] if non_cand else specs.executors[-1]
+
+
+def read_champion_sources_detail(
+    specs: WorkspaceSpecs, champion_pin: str | None = None,
+) -> tuple[str, dict[str, Any], dict[str, str], list[dict[str, Any]]]:
+    """Pure read: WorkspaceSpecs -> (champion_pin, declared_params, source_files, truncated_files)."""
+    if not specs.executors or not specs.runtime or not specs.benchmark:
+        raise AutoModeError(
+            "incomplete_workspace",
+            f"workspace {specs.workspace} is missing runtime/executor/benchmark specs",
+        )
+    champ = resolve_champion_executor(specs, champion_pin)
+    cdir, src_files, truncated_files, used = champ["dir"], {}, [], 0
+    for rel in list(champ["doc"].get("files") or []):
+        fp = cdir / rel
+        if not fp.is_file():
+            continue
+        txt = fp.read_text(encoding="utf-8", errors="replace")
+        orig_len, remaining = len(txt), max(0, _MAX_SRC_BYTES - used)
+        if remaining <= 0:
+            truncated_files.append({"path": rel, "original_bytes": orig_len, "included_bytes": 0})
+            continue
+        take = txt[:remaining]
+        if len(take) < orig_len:
+            truncated_files.append({"path": rel, "original_bytes": orig_len, "included_bytes": len(take)})
+        src_files[rel] = take
+        used += len(take)
+    declared = {
+        k: v for k, v in (champ["doc"].get("params") or {}).items()
+        if k != "autolab_p_env" and isinstance(v, dict)
+    }
+    return champ["pin"], declared, src_files, truncated_files
+
+
+def read_champion_sources(
+    specs: WorkspaceSpecs, champion_pin: str | None = None,
+) -> tuple[str, dict[str, Any], dict[str, str]]:
+    """Pure read: WorkspaceSpecs -> (champion_pin, declared_params, source_files)."""
+    pin, declared, src_files, _ = read_champion_sources_detail(specs, champion_pin=champion_pin)
+    return pin, declared, src_files
+
+
+def champion_params(ws: Path | str | None, champion_pin: str | None = None) -> dict[str, Any] | None:
+    if not ws or not Path(ws).is_dir():
+        return None
+    specs = scan_workspace_specs(ws)
+    if not specs.executors:
+        return None
+    champ = resolve_champion_executor(specs, champion_pin)
+    raw_p = champ["doc"].get("params") or {}
+    clean = {
+        k: v.get("default") for k, v in raw_p.items()
+        if k != "autolab_p_env" and isinstance(v, dict) and "default" in v
+    }
+    return {"pin": champ["pin"], "params": clean, "is_physical": specs.is_physical}
+
+
+def _coerce_param(val: Any, schema: dict[str, Any] | None) -> Any:
+    ptype = (schema or {}).get("type")
+    if ptype == "boolean":
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, str) and val.lower() in ("true", "false"):
+            return val.lower() == "true"
+        raise AutoModeError("bad_param_update", f"expected boolean, got {val!r}")
+    if ptype == "integer":
+        return int(val)
+    if ptype == "number":
+        return float(val)
+    return str(val) if ptype == "string" else val
+
+
+def _validate_rel_path(rel: Any, cand_dir: Path, cand_resolved: Path) -> str:
+    if not isinstance(rel, str) or not rel.strip() or "\\" in rel or rel.startswith("/"):
+        raise AutoModeError("sandbox_path_violation", f"illegal candidate path: {rel!r}", {"path": rel})
+    parts = PurePosixPath(rel).parts
+    if not parts or ".." in parts or parts[0] in ("/", "."):
+        raise AutoModeError("sandbox_path_violation", f"path traversal outside candidate dir: {rel!r}", {"path": rel})
+    if rel == "executor.yaml" or rel.endswith((".yaml", ".yml")):
+        raise AutoModeError(
+            "sandbox_path_violation",
+            f"direct YAML overwrite forbidden ({rel!r}); use param_updates", {"path": rel},
+        )
+    target = (cand_dir / Path(*parts)).resolve()
+    try:
+        target.relative_to(cand_resolved)
+    except ValueError as err:
+        raise AutoModeError(
+            "sandbox_path_violation", f"path escapes candidate sandbox: {rel!r}", {"path": rel},
+        ) from err
+    return PurePosixPath(*parts).as_posix()
+
+
+def _apply_search_replace(rel: str, champ_dir: Path, hunks: Any) -> str:
+    if not isinstance(hunks, (list, tuple)) or not hunks:
+        raise AutoModeError(
+            "patch_mismatch", f"{rel}: patches must be a non-empty list of {{old, new}} hunks", {"path": rel},
+        )
+    src = (champ_dir / rel).resolve()
+    try:
+        src.relative_to(champ_dir.resolve())
+    except ValueError as err:
+        raise AutoModeError(
+            "sandbox_path_violation", f"patch target escapes champion dir: {rel!r}", {"path": rel},
+        ) from err
+    if not src.is_file():
+        raise AutoModeError("patch_mismatch", f"patch target file does not exist in champion: {rel!r}", {"path": rel})
+    text = src.read_text(encoding="utf-8")
+    for idx, hunk in enumerate(hunks, 1):
+        valid_hunk = (
+            isinstance(hunk, dict) and isinstance(hunk.get("old"), str)
+            and bool(hunk["old"]) and isinstance(hunk.get("new"), str)
+        )
+        if not valid_hunk:
+            raise AutoModeError(
+                "patch_mismatch",
+                f"{rel}: hunk #{idx} must specify non-empty string 'old' and string 'new'",
+                {"path": rel, "hunk": idx},
+            )
+        old, new = hunk["old"], hunk["new"]
+        matches = text.count(old)
+        if matches != 1:
+            raise AutoModeError(
+                "patch_mismatch",
+                f"{rel}: hunk #{idx} matched {matches} time(s); expected exactly 1 unique match",
+                {"path": rel, "hunk": idx, "matches": matches},
+            )
+        text = text.replace(old, new, 1)
+    return text
+
+
+def stage_candidate(
+    ws: Path | str, specs: WorkspaceSpecs | None = None, *, proposal: BackendProposal | dict[str, Any] | None = None,
+    files: dict[str, str] | None = None, patches: dict[str, list[dict[str, str]]] | None = None,
+    param_updates: dict[str, Any] | None = None, hypothesis: str = "", round_idx: int = 1,
+    champion_pin: str | None = None, parent_pin: str | None = None, baseline_pin: str | None = None,
+) -> StagedCandidate:
+    """Atomic pure staging: (WorkspacePath, BackendProposal|files/patches/params) -> StagedCandidate.
+
+    Supports independent parent_pin (source cloned into cand-v<N+1>/) and baseline_pin (comparison arm),
+    enabling e.g. editing rejected/held @4 while comparing against human-approved @3.
+    Validates every relative path (no traversal, no YAML overwrite), search-replace uniqueness, and Python syntax
+    via compile() with ZERO writes on disk before cloning parent to cand-v<N+1>/ and writing exp-v<N+1>.yaml.
+    """
+    ws = Path(ws)
+    specs = specs or scan_workspace_specs(ws)
+    if not specs.executors or not specs.runtime or not specs.benchmark:
+        raise AutoModeError("incomplete_workspace", f"workspace {ws} is missing runtime/executor/benchmark specs")
+    if proposal is not None:
+        files = proposal.get("files") if files is None else files
+        patches = proposal.get("patches") if patches is None else patches
+        param_updates = proposal.get("param_updates") if param_updates is None else param_updates
+        hypothesis = hypothesis or str(proposal.get("hypothesis") or "")
+    champ = (
+        resolve_executor_by_pin(specs, parent_pin)
+        if parent_pin else resolve_champion_executor(specs, champion_pin)
+    )
+    base_exec = (
+        resolve_executor_by_pin(specs, baseline_pin)
+        if baseline_pin else resolve_champion_executor(specs, champion_pin)
+    )
+    next_ver = max(e["version"] for e in specs.executors) + 1
+    cand_dir = ws / f"cand-v{next_ver}"
+    cand_resolved = cand_dir.resolve()
+    files_map, patches_map, param_map = dict(files or {}), dict(patches or {}), dict(param_updates or {})
+
+    # Phase 1: Fail-closed path, search-replace match, and syntax checks with ZERO disk writes
+    validated_files: dict[str, str] = {}
+    patched_paths: list[str] = []
+    full_paths: list[str] = []
+    for rel, content in files_map.items():
+        norm_rel = _validate_rel_path(rel, cand_dir, cand_resolved)
+        if not isinstance(content, str):
+            raise AutoModeError("invalid_ai_patch_response", f"file content for {rel!r} must be a string")
+        if norm_rel.endswith(".py"):
+            try:
+                compile(content, f"<cand-v{next_ver}/{norm_rel}>", "exec")
+            except SyntaxError as err:
+                raise AutoModeError(
+                    "syntax_error", f"invalid Python syntax in {norm_rel}: {err}", {"path": norm_rel},
+                ) from err
+        validated_files[norm_rel] = content
+        full_paths.append(norm_rel)
+
+    for rel, hunks in patches_map.items():
+        norm_rel = _validate_rel_path(rel, cand_dir, cand_resolved)
+        if norm_rel in validated_files:
+            raise AutoModeError(
+                "patch_conflict",
+                f"path {norm_rel!r} cannot appear in both 'files' and 'patches'", {"path": norm_rel},
+            )
+        patched_text = _apply_search_replace(norm_rel, champ["dir"], hunks)
+        if norm_rel.endswith(".py"):
+            try:
+                compile(patched_text, f"<cand-v{next_ver}/{norm_rel}>", "exec")
+            except SyntaxError as err:
+                raise AutoModeError(
+                    "syntax_error", f"invalid Python syntax in {norm_rel}: {err}", {"path": norm_rel},
+                ) from err
+        validated_files[norm_rel] = patched_text
+        patched_paths.append(norm_rel)
+
+    old_yml_txt = champ["yaml"].read_text(encoding="utf-8")
+    doc = yaml.safe_load(old_yml_txt)
+    declared = doc.get("params") or {}
+    applied_params: dict[str, tuple[Any, Any]] = {}
+    for key, val in param_map.items():
+        if key == "autolab_p_env" or key not in declared or not isinstance(declared[key], dict):
+            continue
+        coerced = _coerce_param(val, declared[key])
+        applied_params[key] = (declared[key].get("default"), coerced)
+        declared[key]["default"] = coerced
+    if not validated_files and not applied_params:
+        raise AutoModeError("empty_patch", "No valid file edits, patches, or declared param_updates were produced")
+
+    # Phase 2: All checks passed -> clone champion to cand-v<N+1>/ and apply edits
+    if cand_dir.exists():
+        shutil.rmtree(cand_dir)
+    shutil.copytree(champ["dir"], cand_dir, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    diffs, file_list = [], list(doc.get("files") or [])
+    for rel, content in sorted(validated_files.items()):
+        dst = cand_dir / rel
+        old_txt = dst.read_text(encoding="utf-8", errors="replace") if dst.is_file() else ""
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(content, encoding="utf-8")
+        if rel not in file_list:
+            file_list.append(rel)
+        diffs.append("".join(difflib.unified_diff(
+            old_txt.splitlines(keepends=True), content.splitlines(keepends=True),
+            fromfile=f"a/{rel}", tofile=f"b/cand-v{next_ver}/{rel}",
+        )))
+
+    doc["version"], doc["files"] = str(next_ver), file_list
+    new_yml_txt = yaml.safe_dump(doc, sort_keys=False)
+    cand_yaml = cand_dir / "executor.yaml"
+    cand_yaml.write_text(new_yml_txt, encoding="utf-8")
+    diffs.append("".join(difflib.unified_diff(
+        old_yml_txt.splitlines(keepends=True), new_yml_txt.splitlines(keepends=True),
+        fromfile="a/executor.yaml", tofile=f"b/cand-v{next_ver}/executor.yaml",
+    )))
+    code_diff = "\n".join(d for d in diffs if d).strip()
+    parent_used = champ["pin"]
+    base_used = base_exec["pin"]
+    prev_pin, new_pin = base_used, f"{doc['name']}@{next_ver}"
+    parts_s = [f"files={sorted(full_paths)}"] if full_paths else []
+    if patched_paths:
+        parts_s.append(f"patches={sorted(patched_paths)}")
+    if applied_params:
+        parts_s.append(", ".join(f"{k}={o}->{n}" for k, (o, n) in sorted(applied_params.items())))
+    edit_summary = "; ".join(parts_s)
+    exp_name = sanitize_project_name(f"{doc['name']}-v{next_ver}-ab", f"exp-v{next_ver}")
+    base_exp = specs.baseline_exp if isinstance(specs.baseline_exp, dict) else {}
+    tier, seeds = str(base_exp.get("evidence_tier") or "smoke"), list(base_exp.get("seeds") or [1, 2, 3])
+    compute_doc = dict(base_exp.get("compute") or {"max_seconds_per_run": 60})
+    per_slot_s = float(compute_doc.get("max_seconds_per_run") or 60)
+    base_lim, n_slots = dict(base_exp.get("limits") or {}), len(seeds) * 2
+    limits_doc = {
+        "total_seconds": max(int(per_slot_s * n_slots), int(base_lim.get("total_seconds") or 0)),
+        "max_runs": max(n_slots, int(base_lim.get("max_runs") or 0)),
+    }
+    sup_rule, not_sup_rule = ("> 0.0", "< 0.0") if specs.higher_is_better else ("< 0.0", "> 0.0")
+    desc_s = f"Candidate {new_pin} (from {parent_used}) vs {base_used} ({edit_summary})."
+    exp_doc: dict[str, Any] = {
+        "schema": "autolab.exp.v1", "name": exp_name, "version": "1", "evidence_tier": tier,
+        "hypothesis": (hypothesis or f"Candidate {new_pin}")[:1800],
+        "description": desc_s,
+        "runtime": specs.runtime, "benchmark": specs.benchmark,
+        "design": {"kind": "ab", "arms": {"champion": {"executor": base_used}, "candidate": {"executor": new_pin}}},
+        "seeds": seeds,
+        "criteria": {
+            "evaluator": specs.evaluator, "metric": specs.metric,
+            "compare": "candidate - champion", "supported_if": sup_rule, "not_supported_if": not_sup_rule,
+        },
+        "compute": compute_doc, "limits": limits_doc,
+    }
+    if specs.environment:
+        exp_doc["environment"] = specs.environment
+    exp_yaml = ws / f"exp-v{next_ver}.yaml"
+    exp_yaml.write_text(yaml.safe_dump(exp_doc, sort_keys=False), encoding="utf-8")
+    return StagedCandidate(
+        cand_dir=cand_dir, cand_yaml=cand_yaml, exp_yaml=exp_yaml,
+        prev_pin=prev_pin, new_pin=new_pin, version=next_ver,
+        code_diff=code_diff, edit_summary=edit_summary, is_physical=specs.is_physical,
+        code_parent=parent_used, baseline_pin=base_used, candidate_pin=new_pin,
+    )
+
+
+sandbox_apply_patch = stage_candidate

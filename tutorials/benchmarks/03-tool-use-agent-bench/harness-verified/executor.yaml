@@ -1,0 +1,19 @@
+schema: autolab.executor.v1
+name: tool-harness
+version: "2"
+evidence_tier: smoke
+entry: run.py
+files: [run.py, tool_agent.py]
+pass_env: [AUTOLAB_HARNESS_API_URL, AUTOLAB_HARNESS_API_KEY, AUTOLAB_HARNESS_MODEL]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  schema_validator: {type: boolean, default: true}
+  state_tracker: {type: boolean, default: true}
+  policy_guard: {type: boolean, default: true}
+  clarify_on_missing: {type: boolean, default: false}
+  refund_cap: {type: number, default: 200.0}
+outputs:
+  - {name: harness.py, kind: file, required: true}
+  - {name: harness_config.json, kind: file, required: true}

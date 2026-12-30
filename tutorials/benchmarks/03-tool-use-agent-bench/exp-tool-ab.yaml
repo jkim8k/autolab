@@ -1,0 +1,22 @@
+schema: autolab.exp.v1
+name: tool-use-harness-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "State tracking + policy guardrails (@2) prevents policy violations and raises task success over greedy tool calling (@1)"
+description: "BFCL/Tau-bench style 16-scenario multi-turn DB/API evaluation with dev/held_out splits and policy traps."
+runtime: tool-bench-cpu@1
+benchmark: tool-use-bench@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: tool-harness@1}
+    verified: {executor: tool-harness@2}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: tool_eval
+  metric: task_success
+  compare: verified - baseline
+  supported_if: ">= 0.25"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 30}
+limits: {total_seconds: 180, max_runs: 6}

@@ -1,0 +1,26 @@
+schema: autolab.benchmark.v1
+name: robodojo-isaac-bench
+version: "1"
+evidence_tier: real
+data:
+  files: [data/spec.json]
+  digest: "sha256:4ba5477cb6f944bc9ab443f2bfe4de47abbb2c37b4e8da3554a119769a61bb2d"
+evaluators:
+  - {name: robodojo_eval, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3, autolab_p]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: robodojo_score, higher_is_better: true}
+  secondary:
+    - dev_score
+    - held_out_score
+    - generalization_gap
+    - violation_rate
+    - mean_reward
+    - reach_precision
+    - obstacle_clearance
+    - grasp_stability
+    - recovery_resilience
+    - safety_compliance
+  intervals: bootstrap95

@@ -1,0 +1,1 @@
+{"schema": "autolab_p.mujoco_tasks.v1", "min_episodes": 10, "description": "Sealed validation reference for MuJoCo 7-DOF control template"}

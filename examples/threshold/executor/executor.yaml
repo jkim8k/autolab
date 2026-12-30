@@ -1,0 +1,13 @@
+schema: autolab.executor.v1
+name: fit-threshold
+version: "1"
+evidence_tier: smoke
+entry: train.py
+files: [train.py, lib/prior.json]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  rounds: {type: integer, default: 10}
+outputs:
+  - {name: model, kind: dir, required: true}
