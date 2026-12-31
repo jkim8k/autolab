@@ -1,0 +1,28 @@
+schema: autolab.template.v1
+id: benchmarks/01-swe-agent-harness
+category: benchmarks
+domain: non_physical
+name: SWE-bench Style Coding Agent Harness
+benchmark_family: SWE-bench
+est_seconds: 6
+anti_maxing: "6 dev + 6 held_out real Python bug tasks with generalization_gap & avg_tool_calls"
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-swe-ab.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - harness-baseline/executor.yaml
+    - harness-verified/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: harness-verified/agent.py
+    symbol: SWECodingHarness.solve_task
+    purpose: Plug in your coding agent loop (Codex/Gemini/OpenAI API, AST locator, test-retry loop)
+  - path: benchmark/data/tasks.json
+    symbol: tasks[]
+    purpose: Swap in your own repo bug-fix tasks or a SWE-bench Lite/Verified subset
+  - path: benchmark/score.py
+    symbol: evaluate(stage_dir, data_dir)
+    purpose: Customize test sandbox execution and anti-benchmark-maxing metrics

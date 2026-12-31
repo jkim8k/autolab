@@ -1,0 +1,22 @@
+schema: autolab.executor.v1
+name: astra-harness
+version: "1"
+evidence_tier: smoke
+entry: run.py
+files: [run.py, astra_harness.py]
+pass_env: [ASTRA_API_URL, ASTRA_API_KEY, ASTRA_MODEL, AUTOLAB_HARNESS_API_URL, AUTOLAB_HARNESS_API_KEY, AUTOLAB_HARNESS_MODEL, AUTOLAB_ISAAC_UDS]
+requires:
+  runtime_provides: [python3, autolab_p]
+  compute: {kind: cpu}
+params:
+  autolab_p_env: {type: string, default: ""}
+  brain_backend: {type: string, default: "heuristic_astra"}
+  memory_window: {type: integer, default: 0}
+  replan_on_stall: {type: boolean, default: false}
+  subgoal_verify: {type: boolean, default: false}
+  contact_guard_margin: {type: number, default: 0.0}
+  vel_margin: {type: number, default: 1.35}
+  kp: {type: number, default: 4.5}
+outputs:
+  - {name: astra_harness.py, kind: file, required: true}
+  - {name: harness_config.json, kind: file, required: true}

@@ -1,0 +1,18 @@
+schema: autolab.exp.v1
+name: mujoco-reach-baseline
+version: "1"
+evidence_tier: smoke
+hypothesis: "Measure baseline mujoco-ppo@1 reaching success_rate in mujoco-reach@1"
+runtime: mujoco-py@1
+executor: mujoco-ppo@1
+benchmark: mujoco-eval@1
+environment: mujoco-reach@1
+design:
+  kind: single
+  params: {kp: 2.5, max_action: 0.35, vel_cap: 1.3}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: mujoco_reach
+  metric: success_rate
+compute: {max_seconds_per_run: 300}
+limits: {total_seconds: 1200, max_runs: 3}

@@ -1,0 +1,209 @@
+# AutoLab
+
+**An auditable experimentation workbench for comparing coding-agent candidates under identical conditions and tracing human adopt, hold, and reject decisions back to code diffs and run evidence.**
+
+AutoLab connects coding agents (**OpenAI Codex CLI `codex`**, **Google Gemini CLI `gemini`**, or any **OpenAI-compatible LLM endpoint**) to an immutable experiment ledger, a fail-closed 0-write staging sandbox with a **9-axis verification gate** (`autolab_p/verifier.py`), **inter-module causal message tracing** (`autolab/envelope.py`), and a Zero-JS local Studio UI. During iterative exploration, candidates are evaluated on the `dev` split only; **frozen candidates** are evaluated on unseen `final_certification` splits via a separate `autolab-p certify` command.
+
+> **Pure Python 3.10+ · Single runtime dependency (`PyYAML>=6.0`) · License: `LicenseRef-MITNC-1.0` (MIT + NO CLAUDE License — party-exclusion & redistribution terms apply; Anthropic / Claude Code prohibited, NOT plain MIT)** (`LICENSE`, `CREDITS.md`)  
+> Heavy stacks (PyTorch, MuJoCo, Isaac Sim, NumPy) stay inside your experiment runtimes and are lazy-imported only when used.
+
+![AutoLab Studio Research Problems, Hypothesis Generation & Auto Mode Workbench](docs/assets/ui-experiments.png)
+
+<details>
+<summary>Korean UI, Problem 5-role &amp; Decision Workbench, Compare &amp; i-agent previews (EN | KO toggle &amp; <code>--manage</code>/<code>--agent</code>)</summary>
+
+![AutoLab Studio Korean Problems Workbench](docs/assets/ui-experiments-ko.png)
+
+![AutoLab Studio Problem Workspace, Sub-Tabs & Performance Trend](docs/assets/ui-problem-ko.png)
+
+![AutoLab Studio 5 Independent Roles & Human Decision Ledger](docs/assets/ui-problem-decisions-ko.png)
+
+![AutoLab Studio Unified Metric & Case Comparison](docs/assets/ui-compare-ko.png)
+
+![AutoLab Studio Interactive i-agent Chat & Auto Mode](docs/assets/ui-agent-chat-ko.png)
+
+</details>
+
+---
+
+## What's New in `v0.8.2` (Trust Hardening · 9 External Audit + 98 Multi-Agent Red-Team Fixes)
+
+`v0.8.2` completes a six-wave reliability & security hardening pass (9 external audit items + 98 findings across 3 independent multi-agent red-team rounds, zero remaining P0/P1) while preserving Studio UI v4.0, `LicenseRef-MITNC-1.0`, and the single `PyYAML>=6.0` runtime dependency:
+
+- **Editable-Install & Packaging Isolation (`CI-01`)**: Isolates `autolab.egg-info/` from spec/freeze checks, pins PEP 517 `setuptools>=77.0.3`, verifies out-of-repo wheel installs + editable CI suites under `-W error::ResourceWarning` across Python 3.12 and 3.10, and propagates `--home` cleanly in `install.sh`.
+- **Zero-Leak `dev` Search vs. External Certification (`EV-01`) & Benchmark Anti-Cheat**: Pins `AUTOLAB_EVAL_SCOPE=dev` per execution job (never mutating global `os.environ`) across exploration, `project run`, and RoboDojo runners; isolates frozen unseen evaluation strictly behind `autolab-p certify` (`AUTOLAB_EVAL_SCOPE=final_certification`) with a one-way certification firewall across Studio/agent/MCP (`private_split_forbidden`, recursive private-split redaction); strips host `HOME` and validates immutable `autolab_p_env` in bundled benchmarks `01`–`05`.
+- **Evidra Fail-Closed Review & Statistical Honesty (`EV-02`/`EV-03`/`QA-01`)**: Preserves baseline `supported_if` criteria verbatim on candidate staging, reclassifies missing/`not_judged` metrics as `infra_error`, rejects `NaN`/`Infinity` in verified JSON reads, excludes non-`dev` splits before aggregation totals, enforces strict secondary-metric seed coverage, and prevents `max_runs`/`budget_exceeded` retry loops or completed-experiment cancel overwrites.
+- **Evidence-Verified Atomic Decision Ledger (`DC-01`/`DC-02`)**: Validates and auto-materializes verifiable `evidence_refs` identically across CLI/API/Studio (`autolab_p/decision_evidence.py`), protects `adopt`/`hold`/`reject` writes with atomic reconciliation on crash/I/O errors, preserves optimistic baseline concurrency (`--expected-baseline`), and prevents rejected pins from re-entering `_auto_worker` or `stage_candidate`.
+- **Inter-Module Causal Message Tracing (`autolab/envelope.py`, `autolab-p trace-messages`, MCP `message_trace`)**: Wraps cross-module research transitions in tamper-evident `autolab.message.v1` causal envelopes verifiable by `problem_id`, `trace_id`, or `msg_id`.
+- **9-Axis Agentic Verification Gate & Safe Replay (`autolab_p/verifier.py`, `autolab-p replay-check`)**: Validates syntax, AST entry signatures, isolated property probes, directory SHA-256 isolation, immutable evaluator digest, static anti-gaming tokens, case regressions, and `contract.yaml`/`program.md` bounds before execution (rolling back failed stages), and verifies deterministic replay (`--rerun`, `allow_exec_reuse=False`) while blocking `hardware_in_loop`/`real_robot`/`require_clearance` reruns across `environment`, `params`, `arms`, `grid`, and `compositions`.
+- **Local Studio Security, Corrupt-File Isolation & 41 Unified MCP Tools**: Enforces same-origin `Origin`/`Sec-Fetch-Site` checks, session CSRF tokens, `Content-Type: application/json` on `/api/*`, and 0-write rejection on invalid POSTs; isolates corrupt overviews/auto-sessions without crashing Studio; exposes 41 unified tools on `autolab-p-mcp` (`+ exp_review`, `+ message_trace`).
+
+<details>
+<summary>Previous Release Highlights — <code>v0.8.1</code> (Studio UI v4.0 Clean-Room UX · Reliability Kernel <code>A01</code>–<code>A10</code>)</summary>
+
+`v0.8.1` redesigned **AutoLab Studio UI (`v4.0`)** for immediate human clarity on top of the `v0.8` reliability kernel (`A01`–`A10`):
+
+- **Clean-Room Friendly Studio UI v4.0 (`autolab-p ui [--manage|--agent]`)**: 232px fixed sidebar + 52px top bar, slim 1-row metric strip, 2-column problem cards above the fold, Zero-JS URL sub-tabs (`/problem/<id>?tab=overview|decisions|agent`), unified `autolab.review.v1` compare view with `<video controls>` / `trajectory.svg`, and human-first EN/KO copy with zero raw `snake_case` tokens.
+- **Single-Source Review Kernel & 5 Independent Roles (`A01`–`A05`)**: Shared `autolab/review.py` across CLI/MCP/Studio, explicit separation of `approved_baseline`/`code_parent`/`candidate`/`best_observed`/`latest_run`, `SIGKILL`-surviving detached runs (`request_id` idempotency), and crash-safe `research_resume`.
+- **Full Streaming Index, General Project Adapter, Honest RoboDojo Adapter & Copy Migration (`A06`–`A10`)**: Rebuildable `metrics_index.py`, `autolab.project.v1` + `import-results`, experimental external RoboDojo `flock` episode queue (`verified_on_official_env: false`) cleanly separated from `Self-contained 2D example (smoke)`, and non-destructive `migrate-verify`/`rollback-export`.
+
+</details>
+
+---
+
+## Zero-Friction AI Auto-Setup (Start in 1 Sentence)
+
+No complex manual `pool.yaml`, `register`, or `plan_digest` ceremony required — let your AI coding agent install, configure, and run your first benchmark automatically.
+
+### Option 1 — Let AI Install & Set Up Everything From Scratch (Recommended)
+
+Open **Codex CLI (`codex`)** or **Gemini CLI (`gemini`)** in any terminal and paste this single sentence:
+
+> **English**: *"Install AutoLab from `https://github.com/jkim8k/autolab`, auto-configure my machine, run `setup_problem` for `benchmarks/01-swe-agent-harness` with `run_baseline=true`, and launch `autolab-p ui --agent`."*
+
+> **한국어**: *"`https://github.com/jkim8k/autolab` 에서 AutoLab을 설치하고 내 환경에 맞게 자동 세팅한 뒤, `benchmarks/01-swe-agent-harness` 문제를 만들어 기준선 실험을 돌리고 `autolab-p ui --agent --lang ko` 스튜디오 UI를 켜줘."*
+
+### Option 2 — One-Line Install → One-Shot Setup (or One Sentence to AI)
+
+```sh
+# 1. Installs AutoLab, auto-runs `autolab-p pool init`, bundles 3 default templates
+#    (starters/03-reach-safety-sim + benchmarks/01-swe-agent-harness + benchmarks/05-astra-robodojo-isaac-bench),
+#    and registers 41-tool `autolab-p-mcp` + skills in Codex CLI & Gemini CLI:
+curl -fsSL https://raw.githubusercontent.com/jkim8k/autolab/main/install.sh | bash
+
+# 2. One-shot bootstrap: pool check -> install template -> create Problem -> register specs -> run baseline -> save overview:
+autolab-p setup benchmarks/01-swe-agent-harness --run-baseline
+
+# 3. Launch Studio UI connected to a real AI backend (codex / gemini / openai / --agent-cmd):
+autolab-p ui --agent --agent-mode codex
+# (Without an AI backend, Studio stays honest: read-only inspection, overviews, and an explicit AI backend connection card.)
+```
+
+Or ask Codex CLI / Gemini CLI right after step 1:
+> *"Use `setup_problem` on `benchmarks/01-swe-agent-harness` with `run_baseline=true`, inspect the dev vs held-out gap, and propose a follow-up hypothesis."*
+
+---
+
+## Hypothesis Generation, Autonomous Experimentation & Anti-Benchmark-Maxing
+
+AutoLab is designed around **persuasive scientific hypotheses**, not chasing one noisy leaderboard number:
+
+```text
+[1. AI Auto-Setup (Codex / Gemini CLI · setup_problem)]
+       │
+       ▼
+[2. Analyze Baseline & Bottlenecks] ──► (dev vs held_out gap, safety violations, tool calls)
+       │
+       ▼
+[3. Hypothesis Generation] ───────────► "Enabling regression_check & max_attempts=3 closes held_out gap"
+       │
+       ▼
+[4. Candidate Code Patch (@v+1)] ─────► Immutable new executor version + full unified diff
+       │
+       ▼
+[5. Fast, Fair Sealed Benchmark (5-8s)] ► Immutable benchmark@v · Dev-only search split · 5-Axis Judge
+       │
+       ▼
+[6. Frozen Certification & Decisions]   ► Separate `autolab-p certify` (final_certification) · Human adopt/hold/reject
+```
+
+### Exploration vs. Frozen-Candidate Certification & Anti-Gaming
+- **Immutable fixed evaluator (`benchmark@v`)**: Candidate staging (`@v+1`) preserves baseline `supported_if` criteria verbatim (overrides require an explicit `override_reason`) and enforces a **9-axis verification gate** (syntax parser, AST entry-signature/type preservation, optional isolated property probes, directory isolation SHA-256, immutable evaluator digest, static anti-gaming scan, `autolab-p replay-check`, case/capability regression check, and `contract.yaml`/`program.md` path/param contract enforcement).
+- **Strict `dev` exploration vs. frozen `final_certification` separation**: Bundled benchmark scorers default to `AUTOLAB_EVAL_SCOPE=dev`, computing primary scores, failure excerpts, and agent prompts strictly from the `dev` split (never returning `held_out` scores during iterative exploration). Once a candidate pin is frozen, run `autolab-p certify <problem_id> --pin <frozen_pin> --granted-by owner` (`AUTOLAB_EVAL_SCOPE=final_certification`) to record an isolated `autolab_p.certification.v1` evaluation without feeding unseen splits back into search prompts.
+- **Honest verification scope**: Offline CI tests exercise local mock-HTTP LLM interfaces and fast deterministic micro-suites (`evidence_tier: smoke`) without external API charges. Production model claims, GPU/Isaac Sim runs, real-robot safety certification, and official RoboDojo environments require independent execution on your target hardware and datasets (`evidence_tier: real`).
+
+![AutoLab Studio Evidence, Diff & Safety Deep-Dive](docs/assets/ui-exp-detail.png)
+
+---
+
+## 10 Modular Templates — 50 / 50 (5 Easy Starters + 5 Famous Benchmark Harnesses)
+
+![AutoLab Studio 50/50 Starters & Famous Benchmark Harnesses Gallery](docs/assets/ui-templates.png)
+
+`install.sh` installs **3 defaults** (`starters/03-reach-safety-sim`, `benchmarks/01-swe-agent-harness`, `benchmarks/05-astra-robodojo-isaac-bench`) so first-time setup finishes in seconds. Install any additional track anytime via `autolab-p template install <id|starters|benchmarks|all>` or automatically via `autolab-p setup <id> --run-baseline`. Full catalog: [`tutorials/README.md`](tutorials/README.md).
+
+### Part A — Easy Starters (`tutorials/starters/`, 5 Templates · 2–5 s) — [`Index`](tutorials/starters/README.md)
+
+| Template ID | Area | Time | Swap Point | Best For |
+|---|---|---|---|---|
+| [`starters/01-linear-ab`](tutorials/starters/01-linear-ab/) | AI / ML | ~2 s | `executor/model.py` | Fastest first A/B hypothesis test & iteration |
+| [`starters/02-sgd-ablation`](tutorials/starters/02-sgd-ablation/) | AI / ML | ~3 s | `executor/model.py` | 5-seed `before_after` ablation & stage reuse (`exec_reused`) |
+| [`starters/03-reach-safety-sim`](tutorials/starters/03-reach-safety-sim/) *(default)* | Physical AI | ~5 s | `policy-safe/policy.py` | `SafetyEnvelope` interlocks, `trajectory.svg`, and Auto Mode starter |
+| [`starters/04-mujoco-control`](tutorials/starters/04-mujoco-control/) | Physical AI | ~5 s | `executor/policy.py` | MuJoCo rigid-body control + fail-closed `real_robot` clearance gate |
+| [`starters/05-isaac-sim-control`](tutorials/starters/05-isaac-sim-control/) | Physical AI | ~5 s | `executor/policy.py` | Sandboxed Isaac Sim (`--network none`) PhysX Articulation & Isaac Lab |
+
+### Part B — Famous Benchmark Harnesses (`tutorials/benchmarks/`, 5 Templates · 5–8 s) — [`Index`](tutorials/benchmarks/README.md)
+
+Agent & harness research tracks modeled after leading benchmarks — each includes a **`harness/*.py` SWAP POINT**, **fast 5–8 s local evaluation**, **`dev` vs `held_out` / `perturbed` / `trap` anti-benchmark-maxing metrics**, and **Auto Mode hypothesis patching**:
+
+| Template ID | Benchmark Family | Time | Primary + Persuasiveness / Anti-Maxing Metrics | Swap Point |
+|---|---|---|---|---|
+| [`benchmarks/01-swe-agent-harness`](tutorials/benchmarks/01-swe-agent-harness/) *(default)* | **SWE-bench** | ~6 s | `resolve_rate` · `held_out_resolve_rate` · `generalization_gap` · `avg_tool_calls` | `harness-verified/agent.py` |
+| [`benchmarks/02-math-reasoning-harness`](tutorials/benchmarks/02-math-reasoning-harness/) | **GSM8K / MATH** | ~5 s | `accuracy` · `perturbed_accuracy` · `generalization_gap` · `verified_ratio` | `harness-verified/reasoner.py` |
+| [`benchmarks/03-tool-use-agent-bench`](tutorials/benchmarks/03-tool-use-agent-bench/) | **BFCL / Tau-bench** | ~6 s | `task_success` · `held_out_success` · `policy_compliance` · `avg_turns` | `harness-verified/tool_agent.py` |
+| [`benchmarks/04-rag-qa-harness`](tutorials/benchmarks/04-rag-qa-harness/) | **HotpotQA** | ~5 s | `exact_f1` · `held_out_f1` · `groundedness` · `ungrounded_rate` | `harness-verified/rag_pipeline.py` |
+| [`benchmarks/05-astra-robodojo-isaac-bench`](tutorials/benchmarks/05-astra-robodojo-isaac-bench/) *(default)* | **Self-contained 2D example (smoke)** · Astra | ~8 s | `robodojo_score` · 5 capabilities · `held_out_score` · `generalization_gap` · `intervention` | `harness-verified/astra_harness.py` |
+
+> **Honesty note**: Bundled templates run fast deterministic micro-suites (`evidence_tier: smoke`) to validate harnesses, generalization gaps, and safety contracts in seconds. Swap in your own LLM API, simulator scene, or full dataset slice and promote to `evidence_tier: real` for production claims.
+
+---
+
+## Commands & MCP Tools at a Glance
+
+One Python distribution (`autolab`) installs both packages (`autolab`, `autolab_p`) and all 4 executables:
+
+| Command | Scope | Highlights |
+|---|---|---|
+| **`autolab-p`** | Unified CLI (Core + Benchmarks + Physical AI) | `setup`, `observe`, `stage`, `run-candidate`, `review`, `certify`, `replay-check`, `trace-messages`, `decide`, `decisions`, `resume`, `index rebuild`, `import-results`, `project check/run`, `robodojo check/parity/run/resume`, `migrate-verify`, `rollback-export`, `export-report`, `ui --manage|--agent`, `pool init`, `template`, `plan`, `run`, `env`, `init`, `sim`, `inspect`, `backup`, `verify` |
+| **`autolab-p-mcp`** | Unified MCP Server (**41 tools**) | Includes one-shot `setup_problem`, atomic `problem_observe`/`candidate_stage`/`candidate_run`, `exp_review`, `message_trace`, `decision_list`/`decision_draft`, `research_resume`, `results_import`/`project_check`, `robodojo_check`/`robodojo_parity`, `problem_*`, `exp_set_overview`, `template_*`, `pool_init`, `phys_*`, `sim_*`, + 12 core tools |
+| `autolab` / `autolab-mcp` | Core CLI & Core MCP (12 tools) | Minimal domain-agnostic experiment ledger & runner |
+
+<details>
+<summary>Advanced / Manual CLI, Simulator Onboarding &amp; Custom Template Installation</summary>
+
+```sh
+# Install specific templates at install time (default|all|starters|benchmarks|none|<id,...>):
+curl -fsSL https://raw.githubusercontent.com/jkim8k/autolab/main/install.sh | bash -s -- --tutorials all
+
+# Or manage templates & projects manually anytime:
+autolab-p template list
+autolab-p template install benchmarks                  # or: starters | all | <id>
+autolab-p template copy benchmarks/01-swe-agent-harness ./my-swe --name my-swe
+autolab-p register ./my-swe/runtime/runtime.yaml ./my-swe/harness-baseline/executor.yaml \
+  ./my-swe/harness-verified/executor.yaml ./my-swe/benchmark/benchmark.yaml
+DIGEST=$(autolab-p plan ./my-swe/exp-swe-ab.yaml | python3 -c "import json,sys; print(json.load(sys.stdin)['plan_digest'])")
+autolab-p run ./my-swe/exp-swe-ab.yaml --granted-by owner --plan-digest "$DIGEST"
+
+# Physical AI simulator onboarding (MuJoCo / Isaac Sim / Isaac Lab):
+autolab-p init mujoco ./my-reach --scene ./robot.xml
+autolab-p sim onboard --engine mujoco --name mujoco-py \
+  --python /path/to/mujoco-venv/bin/python --out ./runtime --register --provision-node local
+autolab-p env sync-assets ./my-reach/environment/env.yaml
+
+# Existing Python venv + local model cache adoption:
+autolab-p capture runtime --name my-torch --python /path/to/venv/bin/python --out ./my-runtime --accelerator nvidia
+autolab-p capture cache   --name my-model --ref org/model@rev --from /path/to/model-dir
+```
+
+</details>
+
+---
+
+## Architecture, Invariants & License
+
+- **Two-layer boundary & mechanical invariants (`I1`–`I16` & `P1`–`P12`)**: `autolab/` is 100% domain-agnostic (`ui.py <= 15%` of core lines); every `autolab_p/` module stays `<= 650` lines (`P7`), strictly forbids scripted tutorial hacks and natural-language intent-router `if` trees in `agent*.py` (`P8`), enforces honest `evidence_tier` / `real_backend_required` fail-closed PhysX execution (`P9`), verifies installer CLI `--` contracts (`P10`), forbids silent error swallowing or truncation/score masking via AST inspection (`P11`), verifies docs/MCP tool-count alignment (`P12`), and calls `autolab.pipeline` with zero direct SQLite access (`P1`).
+- **Fail-closed safety & local security**: Zero-JS Studio UI (`default-src 'none'`, loopback-only, same-origin `Origin`/`Sec-Fetch-Site` CSRF guard, session CSRF tokens on HTML forms, `Content-Type: application/json` required on `/api/*` POSTs, server-side `409` lock while Auto Mode runs), `POST /problems` refused (`405`), 0-write sandbox + 9-axis verification gate before candidate execution, `hardware_in_loop` / `real_robot` blocked from Auto Mode (`auto_mode_hardware_forbidden`) and manual runs without explicit `hardware_clearance`, containers sandboxed with `--network none --cap-drop ALL`.
+- **License**: Distributed under **`LicenseRef-MITNC-1.0` (MIT + NO CLAUDE License)** (`LICENSE`, `CREDITS.md`) — NOT plain MIT; party-exclusion and redistribution conditions apply. All rights are reserved against Anthropic, PBC and its Affiliates, including Claude and Claude Code; Studio UI and `autolab_p.agent` technically refuse Claude Code backends (`claude_code_prohibited`).
+
+## Verification & Documentation
+
+```sh
+python3 -B tools/check_invariants.py
+python3 -B -W error::ResourceWarning -m unittest discover -s tests -t tests
+```
+
+- [`tutorials/README.md`](tutorials/README.md) · [`tutorials/starters/README.md`](tutorials/starters/README.md) · [`tutorials/benchmarks/README.md`](tutorials/benchmarks/README.md) — 50/50 template & benchmark harness guides.
+- [`skills/autolab-p/SKILL.md`](skills/autolab-p/SKILL.md) — Primary 41-tool AI agent skill (one-shot `setup_problem`, atomic research ops, `exp_review`, `message_trace`, frozen `certify`, `replay-check`, human decisions, `research_resume`, `project_check`/`results_import`, `robodojo_check`/`robodojo_parity`, 10-template matrix).
+- [`skills/autolab/SKILL.md`](skills/autolab/SKILL.md) — Core 12-tool AutoLab agent skill reference.
+- [`docs/migration-v08.md`](docs/migration-v08.md) — Copy-restore migration (`migrate-verify`), SHA-256 verification, index rebuild, and rollback (`rollback-export`) guide.
+- [`docs/concepts.md`](docs/concepts.md) · [`docs/design.md`](docs/design.md) — Architecture, 5-axis verdict table, and SQLite ledger invariants.

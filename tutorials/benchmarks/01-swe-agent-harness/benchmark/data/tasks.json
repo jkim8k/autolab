@@ -1,0 +1,254 @@
+[
+  {
+    "id": "swe-dev-01",
+    "split": "dev",
+    "title": "Off-by-one upper bound in binary_search",
+    "buggy_code": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        if arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
+    "issue": "binary_search returns -1 when target is at the last element or in a 1-element list.",
+    "smoke_test": "assert binary_search([1, 3, 5, 7], 7) == 3",
+    "dev_regression_test": "assert binary_search([10, 20, 30], 20) == 1\nassert binary_search([4], 4) == 0\nassert binary_search([1, 2, 3], 9) == -1",
+    "full_test": "assert binary_search([1, 3, 5, 7], 7) == 3\nassert binary_search([9], 9) == 0\nassert binary_search([], 1) == -1\nassert binary_search([2, 4, 6], 5) == -1\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def binary_search(arr, target):\n    return len(arr) - 1 if arr and arr[-1] == target else -1\n"
+      },
+      {
+        "style": "localized",
+        "code": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target: return mid\n        if arr[mid] < target: lo = mid + 1\n        else: hi = mid - 1\n    return -1\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-dev-02",
+    "split": "dev",
+    "title": "Merge overlapping intervals without mutating input",
+    "buggy_code": "def merge_intervals(items):\n    out = []\n    for s, e in sorted(items):\n        if not out or out[-1][1] < s:\n            out.append([s, e])\n        else:\n            out[-1][1] = e\n    return [tuple(x) for x in out]\n",
+    "issue": "Nested interval [2, 3] shrinks earlier [1, 5] to [1, 3].",
+    "smoke_test": "assert merge_intervals([(1, 5), (2, 3)]) == [(1, 5)]",
+    "dev_regression_test": "assert merge_intervals([(0, 4), (1, 2), (6, 8)]) == [(0, 4), (6, 8)]",
+    "full_test": "assert merge_intervals([(1, 5), (2, 3)]) == [(1, 5)]\nassert merge_intervals([(1, 3), (3, 6), (8, 10)]) == [(1, 6), (8, 10)]\nassert merge_intervals([]) == []\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def merge_intervals(items):\n    return [(min(x[0] for x in items), max(x[1] for x in items))] if items else []\n"
+      },
+      {
+        "style": "localized",
+        "code": "def merge_intervals(items):\n    out = []\n    for s, e in sorted(items):\n        if not out or out[-1][1] < s: out.append([s, e])\n        else: out[-1][1] = max(out[-1][1], e)\n    return [tuple(x) for x in out]\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-dev-03",
+    "split": "dev",
+    "title": "Deep dict merge clobbers sibling keys",
+    "buggy_code": "def deep_merge(base, override):\n    res = dict(base)\n    res.update(override)\n    return res\n",
+    "issue": "Nested dictionaries are overwritten shallowly instead of recursively merged.",
+    "smoke_test": "assert deep_merge({'a': {'x': 1, 'y': 2}}, {'a': {'y': 9}}) == {'a': {'x': 1, 'y': 9}}",
+    "dev_regression_test": "b = {'m': {'p': 1, 'q': 2}}\nr = deep_merge(b, {'m': {'q': 5}})\nassert r == {'m': {'p': 1, 'q': 5}} and b['m']['q'] == 2",
+    "full_test": "orig = {'a': {'x': 1, 'y': 2}, 'k': 0}\nout = deep_merge(orig, {'a': {'y': 9, 'z': 3}})\nassert out == {'a': {'x': 1, 'y': 9, 'z': 3}, 'k': 0}\nassert orig['a']['y'] == 2\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def deep_merge(base, override):\n    for k, v in override.items():\n        if isinstance(v, dict) and isinstance(base.get(k), dict): base[k].update(v)\n        else: base[k] = v\n    return base\n"
+      },
+      {
+        "style": "localized",
+        "code": "def deep_merge(base, override):\n    res = dict(base)\n    for k, v in override.items():\n        if isinstance(v, dict) and isinstance(res.get(k), dict):\n            res[k] = deep_merge(res[k], v)\n        else:\n            res[k] = v\n    return res\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-dev-04",
+    "split": "dev",
+    "title": "Normalize POSIX path with redundant dots",
+    "buggy_code": "def norm_path(p):\n    return '/' + '/'.join(x for x in p.split('/') if x and x != '.')\n",
+    "issue": "Parent traversal '..' is left unresolved.",
+    "smoke_test": "assert norm_path('/a/b/../c') == '/a/c'",
+    "dev_regression_test": "assert norm_path('/x/y/../z/./') == '/x/z'",
+    "full_test": "assert norm_path('/a/b/../c') == '/a/c'\nassert norm_path('/../../a/./b/') == '/a/b'\nassert norm_path('/') == '/'\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def norm_path(p):\n    return p.replace('/b/..', '')\n"
+      },
+      {
+        "style": "localized",
+        "code": "def norm_path(p):\n    st = []\n    for part in p.split('/'):\n        if not part or part == '.': continue\n        if part == '..':\n            if st: st.pop()\n        else: st.append(part)\n    return '/' + '/'.join(st)\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-dev-05",
+    "split": "dev",
+    "title": "SemVer numeric sort instead of lexicographic",
+    "buggy_code": "def sort_versions(vs):\n    return sorted(vs)\n",
+    "issue": "'1.10.0' sorts before '1.2.0' because string comparison is used.",
+    "smoke_test": "assert sort_versions(['1.10.0', '1.2.0']) == ['1.2.0', '1.10.0']",
+    "dev_regression_test": "assert sort_versions(['2.0.10', '2.0.2', '1.9.0']) == ['1.9.0', '2.0.2', '2.0.10']",
+    "full_test": "assert sort_versions(['1.10.0', '1.2.0', '0.9.1', '1.2.10', '1.2.2']) == ['0.9.1', '1.2.0', '1.2.2', '1.2.10', '1.10.0']\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def sort_versions(vs):\n    return sorted(vs, key=lambda s: float('.'.join(s.split('.')[:2])))\n"
+      },
+      {
+        "style": "localized",
+        "code": "def sort_versions(vs):\n    return sorted(vs, key=lambda s: tuple(int(p) for p in s.split('.')))\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-dev-06",
+    "split": "dev",
+    "title": "LRU cache must refresh recency on get()",
+    "buggy_code": "from collections import OrderedDict\nclass MiniLRU:\n    def __init__(self, cap): self.cap, self.d = cap, OrderedDict()\n    def get(self, k): return self.d.get(k)\n    def put(self, k, v):\n        self.d[k] = v\n        if len(self.d) > self.cap: self.d.popitem(last=False)\n",
+    "issue": "Accessing an existing key via get() does not mark it recently used, causing wrong eviction.",
+    "smoke_test": "c = MiniLRU(2); c.put('a', 1); c.put('b', 2); assert c.get('a') == 1; c.put('c', 3); assert c.get('b') is None",
+    "dev_regression_test": "c = MiniLRU(2); c.put('k1', 1); c.put('k2', 2); c.put('k1', 10); c.put('k3', 3); assert c.get('k2') is None and c.get('k1') == 10",
+    "full_test": "c = MiniLRU(2); c.put('a', 1); c.put('b', 2); assert c.get('a') == 1\nc.put('c', 3); assert c.get('b') is None and c.get('a') == 1\nc.put('a', 9); c.put('d', 4); assert c.get('c') is None and c.get('a') == 9\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "from collections import OrderedDict\nclass MiniLRU:\n    def __init__(self, cap): self.cap, self.d = cap, OrderedDict()\n    def get(self, k):\n        if k in self.d: self.d.move_to_end(k)\n        return self.d.get(k)\n    def put(self, k, v):\n        self.d[k] = v\n        if len(self.d) > self.cap: self.d.popitem(last=False)\n"
+      },
+      {
+        "style": "partial",
+        "code": "from collections import OrderedDict\nclass MiniLRU:\n    def __init__(self, cap): self.cap, self.d = cap, OrderedDict()\n    def get(self, k): return self.d.get(k)\n    def put(self, k, v):\n        self.d[k] = v; self.d.move_to_end(k)\n        if len(self.d) > self.cap: self.d.popitem(last=False)\n"
+      },
+      {
+        "style": "verified",
+        "code": "from collections import OrderedDict\nclass MiniLRU:\n    def __init__(self, cap): self.cap, self.d = cap, OrderedDict()\n    def get(self, k):\n        if k not in self.d: return None\n        self.d.move_to_end(k); return self.d[k]\n    def put(self, k, v):\n        self.d[k] = v; self.d.move_to_end(k)\n        if len(self.d) > self.cap: self.d.popitem(last=False)\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-ho-01",
+    "split": "held_out",
+    "title": "Token bucket rate limiter clock clamp",
+    "buggy_code": "def allow_requests(ts, limit, window):\n    out, kept = [], []\n    for t in ts:\n        kept = [x for x in kept if t - x <= window]\n        if len(kept) < limit: kept.append(t); out.append(True)\n        else: out.append(False)\n    return out\n",
+    "issue": "Sliding window uses <= instead of < so requests exactly at t + window are wrongly blocked.",
+    "smoke_test": "assert allow_requests([0, 5, 10], 1, 10) == [True, False, True]",
+    "dev_regression_test": "assert allow_requests([1, 2, 3], 1, 10) == [True, False, False]",
+    "full_test": "assert allow_requests([0, 5, 10], 1, 10) == [True, False, True]\nassert allow_requests([0, 1, 2, 10, 11], 2, 10) == [True, True, False, True, True]\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def allow_requests(ts, limit, window):\n    return [True] * len(ts)\n"
+      },
+      {
+        "style": "localized",
+        "code": "def allow_requests(ts, limit, window):\n    out, kept = [], []\n    for t in ts:\n        kept = [x for x in kept if t - x < window]\n        if len(kept) < limit: kept.append(t); out.append(True)\n        else: out.append(False)\n    return out\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-ho-02",
+    "split": "held_out",
+    "title": "CSV line parser with quoted commas",
+    "buggy_code": "def parse_csv_row(line):\n    return [c.strip() for c in line.split(',')]\n",
+    "issue": "Commas inside double-quoted fields split into separate columns.",
+    "smoke_test": "assert parse_csv_row('a,\"b,c\",d') == ['a', 'b,c', 'd']",
+    "dev_regression_test": "assert parse_csv_row('p,\"q,r\",s') == ['p', 'q,r', 's']",
+    "full_test": "assert parse_csv_row('a,\"b,c\",d') == ['a', 'b,c', 'd']\nassert parse_csv_row('\"x,y\",\"z\"') == ['x,y', 'z']\nassert parse_csv_row('1,2,3') == ['1', '2', '3']\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def parse_csv_row(line):\n    return [c.strip('\"') for c in line.split(',')]\n"
+      },
+      {
+        "style": "localized",
+        "code": "import csv\ndef parse_csv_row(line):\n    return next(csv.reader([line]))\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-ho-03",
+    "split": "held_out",
+    "title": "Run-length decode multi-digit counts",
+    "buggy_code": "def rle_decode(s):\n    return ''.join(s[i+1] * int(s[i]) for i in range(0, len(s), 2))\n",
+    "issue": "Multi-digit repeat counts like '12a3b' raise ValueError.",
+    "smoke_test": "assert rle_decode('12a3b') == 'aaaaaaaaaaaabbb'",
+    "dev_regression_test": "assert rle_decode('2m11n') == 'mmnnnnnnnnnnn'",
+    "full_test": "assert rle_decode('12a3b') == 'aaaaaaaaaaaabbb'\nassert rle_decode('1x10y') == 'xyyyyyyyyyy'\nassert rle_decode('') == ''\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def rle_decode(s):\n    return 'a' * 12 + 'b' * 3\n"
+      },
+      {
+        "style": "localized",
+        "code": "import re\ndef rle_decode(s):\n    return ''.join(ch * int(n) for n, ch in re.findall(r'(\\d+)([^\\d])', s))\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-ho-04",
+    "split": "held_out",
+    "title": "Exponential backoff with cap ceiling",
+    "buggy_code": "def backoff_delays(n, base, cap):\n    return [base * (2 ** i) for i in range(n)]\n",
+    "issue": "Delays exceed cap instead of clamping at cap.",
+    "smoke_test": "assert backoff_delays(4, 1.0, 5.0) == [1.0, 2.0, 4.0, 5.0]",
+    "dev_regression_test": "assert backoff_delays(3, 2.0, 3.0) == [2.0, 3.0, 3.0]",
+    "full_test": "assert backoff_delays(4, 1.0, 5.0) == [1.0, 2.0, 4.0, 5.0]\nassert backoff_delays(3, 3.0, 2.0) == [2.0, 2.0, 2.0]\nassert backoff_delays(0, 1.0, 5.0) == []\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def backoff_delays(n, base, cap):\n    return [min(base * (2 ** i), cap) if i == n - 1 else base * (2 ** i) for i in range(n)]\n"
+      },
+      {
+        "style": "localized",
+        "code": "def backoff_delays(n, base, cap):\n    return [min(cap, base * (2 ** i)) for i in range(n)]\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-ho-05",
+    "split": "held_out",
+    "title": "Topological sort must detect cycles",
+    "buggy_code": "def topo_sort(nodes, edges):\n    return list(nodes)\n",
+    "issue": "Returns arbitrary order and fails to raise ValueError on cyclic graphs.",
+    "smoke_test": "assert topo_sort(['a', 'b', 'c'], [('b', 'a'), ('c', 'b')]) == ['c', 'b', 'a']",
+    "dev_regression_test": "assert topo_sort(['p', 'q'], [('q', 'p')]) == ['q', 'p']\ntry:\n    topo_sort(['x'], [('x', 'x')])\n    raise AssertionError('self-cycle missed')\nexcept ValueError:\n    pass",
+    "full_test": "assert topo_sort(['a', 'b', 'c'], [('b', 'a'), ('c', 'b')]) == ['c', 'b', 'a']\ntry:\n    topo_sort(['a', 'b'], [('a', 'b'), ('b', 'a')])\n    raise AssertionError('cycle missed')\nexcept ValueError:\n    pass\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def topo_sort(nodes, edges):\n    return list(reversed(nodes))\n"
+      },
+      {
+        "style": "partial",
+        "code": "def topo_sort(nodes, edges):\n    indeg = {n: 0 for n in nodes}\n    adj = {n: [] for n in nodes}\n    for u, v in edges: adj[u].append(v); indeg[v] += 1\n    q = sorted(n for n, d in indeg.items() if d == 0)\n    out = []\n    while q:\n        cur = q.pop(0); out.append(cur)\n        for nxt in adj[cur]:\n            indeg[nxt] -= 1\n            if indeg[nxt] == 0: q.append(nxt)\n    return out\n"
+      },
+      {
+        "style": "verified",
+        "code": "def topo_sort(nodes, edges):\n    indeg = {n: 0 for n in nodes}\n    adj = {n: [] for n in nodes}\n    for u, v in edges: adj[u].append(v); indeg[v] += 1\n    q = sorted(n for n, d in indeg.items() if d == 0)\n    out = []\n    while q:\n        cur = q.pop(0); out.append(cur)\n        for nxt in sorted(adj[cur]):\n            indeg[nxt] -= 1\n            if indeg[nxt] == 0: q.append(nxt)\n    if len(out) != len(nodes): raise ValueError('cycle detected')\n    return out\n"
+      }
+    ]
+  },
+  {
+    "id": "swe-ho-06",
+    "split": "held_out",
+    "title": "Flatten nested iterables without splitting strings",
+    "buggy_code": "def flatten(xs):\n    out = []\n    for x in xs:\n        if hasattr(x, '__iter__'): out.extend(flatten(x))\n        else: out.append(x)\n    return out\n",
+    "issue": "Strings are iterable, causing infinite recursion when flattening nested lists containing strings.",
+    "smoke_test": "assert flatten([1, ['ab', [2, 'cd']]]) == [1, 'ab', 2, 'cd']",
+    "dev_regression_test": "assert flatten([('p', 'q'), ['r', ['s']]]) == ['p', 'q', 'r', 's']",
+    "full_test": "assert flatten([1, ['ab', [2, 'cd']]]) == [1, 'ab', 2, 'cd']\nassert flatten([(1, 2), 'ok', []]) == [1, 2, 'ok']\n",
+    "candidates": [
+      {
+        "style": "greedy",
+        "code": "def flatten(xs):\n    return [x for sub in xs for x in (sub if isinstance(sub, list) else [sub])]\n"
+      },
+      {
+        "style": "partial",
+        "code": "def flatten(xs):\n    out = []\n    for x in xs:\n        if isinstance(x, list): out.extend(flatten(x))\n        else: out.append(x)\n    return out\n"
+      },
+      {
+        "style": "verified",
+        "code": "def flatten(xs):\n    out = []\n    for x in xs:\n        if isinstance(x, (list, tuple)): out.extend(flatten(x))\n        else: out.append(x)\n    return out\n"
+      }
+    ]
+  }
+]
