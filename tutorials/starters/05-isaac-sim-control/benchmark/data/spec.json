@@ -1,0 +1,5 @@
+{
+ "description": "Sealed validation reference for Isaac Sim / Isaac Lab control tutorial",
+ "min_episodes": 8,
+ "schema": "autolab_p.isaac_tasks.v1"
+}

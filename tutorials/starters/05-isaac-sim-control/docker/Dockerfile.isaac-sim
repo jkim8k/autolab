@@ -1,0 +1,34 @@
+# AutoLab-P sandboxed Isaac Sim container image.
+# Wraps an official Isaac Sim base image (4.5 / 5.0 / 6.0) with:
+#   1. autolab + autolab-p + PyYAML installed into /isaac-sim/kit/python
+#   2. /usr/local/bin/python3 shim forwarding AutoLab's sandboxed `python3 -I -B <entry>`
+#      to /isaac-sim/python.sh under non-root `--user uid:gid --network none --cap-drop ALL`
+#
+# Build example (supply prebuilt wheels in ./wheels/):
+#   docker build -f Dockerfile.isaac-sim \
+#     --build-arg BASE_IMAGE=<your-isaac-sim-base-image> \
+#     -t autolab-isaac-sim:local .
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+USER root
+
+# Make /isaac-sim readable/traversable for arbitrary non-root `--user uid:gid` launches
+RUN chmod a+rX /isaac-sim \
+    && mkdir -p /isaac-sim/kit/cache /isaac-sim/kit/data /isaac-sim/kit/logs \
+    && chmod -R a+rwX /isaac-sim/kit/cache /isaac-sim/kit/data /isaac-sim/kit/logs
+
+# Install offline wheels (PyYAML, autolab, autolab-p) into Isaac Sim's embedded Python
+COPY wheels/ /tmp/autolab-wheels/
+RUN /isaac-sim/kit/python/bin/python3 -m pip install --no-cache-dir --no-deps --no-index \
+      /tmp/autolab-wheels/*.whl \
+    && rm -rf /tmp/autolab-wheels \
+    && chmod -R a+rX /isaac-sim/kit/python/lib
+
+# Install AutoLab-compatible python3 shim forwarding to /isaac-sim/python.sh
+COPY python3-shim.sh /usr/local/bin/python3
+RUN chmod 0755 /usr/local/bin/python3
+
+ENV OMNI_KIT_ACCEPT_EULA=YES \
+    ACCEPT_EULA=Y \
+    PRIVACY_CONSENT=Y

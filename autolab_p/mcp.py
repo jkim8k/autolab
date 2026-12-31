@@ -1,0 +1,536 @@
+"""AutoLab-P MCP server: 39 tools over stdio JSON-RPC 2.0 via autolab_p.pipeline, atomic ops, resume & adapters (P3).
+
+MODULE_VERSION 2.8 (2.7: 37 tools; 2.8: read-only robodojo_check & robodojo_parity -> 39 tools)
+"""
+
+import argparse
+import os
+import sys
+
+from . import (
+    agent_loop, agent_sandbox, pipeline, projects as projects_module,
+    resume as resume_module, robodojo_adapter,
+)
+
+MODULE_VERSION = "2.8"
+SERVER_VERSION = "0.8.1"
+PROTOCOL = pipeline.rpc.PROTOCOL
+ToolError = pipeline.rpc.ToolError
+strict_loads = pipeline.rpc.strict_loads
+
+_STR, _OBJ, _BOOL = {"type": "string"}, {"type": "object"}, {"type": "boolean"}
+_ENG = {"type": "string", "enum": ["mujoco", "isaacsim", "isaaclab"]}
+TARGET = {"type": "string", "description": "an exp_id or a run_id"}
+CORE_LAUNCH = {
+    "exp": {"type": ["string", "object"]},
+    "modules": _OBJ,
+    "options": _OBJ,
+    "require_modules": _OBJ,
+    "target": _OBJ,
+}
+PHYS_LAUNCH = {**CORE_LAUNCH, "environment": {"type": ["string", "object"]}}
+_CORE_KEYS = ("modules", "options", "target", "require_modules")
+_PHYS_KEYS = ("environment", "modules", "options", "target", "require_modules")
+
+
+def _pick(args, keys):
+    return {key: args.get(key) for key in keys}
+
+
+def _stage_mcp(srv, args):
+    obs = agent_loop.observe_problem(srv.lab, args["problem_id"])
+    staged = agent_sandbox.stage_candidate(
+        obs.workspace, obs.specs,
+        files=args.get("files") or {},
+        patches=args.get("patches") or {},
+        param_updates=args.get("param_updates") or {},
+        hypothesis=args.get("hypothesis") or "",
+        parent_pin=args.get("parent_pin"),
+        baseline_pin=args.get("baseline_pin"),
+    )
+    return {
+        "problem_id": obs.problem_id, "cand_dir": str(staged.cand_dir),
+        "cand_yaml": str(staged.cand_yaml), "exp_yaml": str(staged.exp_yaml),
+        "prev_pin": staged.prev_pin, "new_pin": staged.new_pin,
+        "code_parent": staged.code_parent, "baseline_pin": staged.baseline_pin,
+        "candidate_pin": staged.candidate_pin, "version": staged.version,
+        "edit_summary": staged.edit_summary, "code_diff": staged.code_diff,
+        "is_physical": staged.is_physical,
+    }
+
+
+def _run_cand_mcp(srv, args):
+    res = agent_loop.run_candidate(
+        srv.lab,
+        {
+            "cand_yaml": args["cand_yaml"], "exp_yaml": args["exp_yaml"],
+            "prev_pin": args.get("prev_pin", ""), "new_pin": args.get("new_pin", ""),
+            "code_parent": args.get("code_parent", ""), "baseline_pin": args.get("baseline_pin", ""),
+            "edit_summary": args.get("edit_summary", ""), "code_diff": args.get("code_diff", ""),
+        },
+        args["problem_id"],
+        lang=args.get("lang", "en"),
+        granted_by=srv.caller,
+        actor=f"mcp:{srv.caller}",
+        surface=f"autolab-p mcp {MODULE_VERSION}",
+        author=f"mcp:{srv.caller}",
+        detach=args.get("detach") is True,
+        request_id=args.get("request_id"),
+        evaluation_scope=args.get("evaluation_scope") or "development",
+    )
+    return res.to_dict() if hasattr(res, "to_dict") else res
+
+
+_SPEC = {
+    "env_list": (
+        "List registered Physical AI environment@v pins. Read only.",
+        {},
+        [],
+        lambda s, a: pipeline.list_envs(s.lab),
+    ),
+    "env_register": (
+        "Validate and pin immutable autolab_p.environment.v1 spec files.",
+        {"paths": {"type": "array", "minItems": 1, "items": _STR}},
+        ["paths"],
+        lambda s, a: pipeline.register_env(s.lab, a["paths"]),
+    ),
+    "env_sync_assets": (
+        "Recompute local assets[].digest SHA-256 entries in an environment.yaml file.",
+        {"path": _STR},
+        ["path"],
+        lambda s, a: pipeline.sync_env_assets(a["path"]),
+    ),
+    "pool_init": (
+        "Auto-detect local CPUs/GPUs and write pool.yaml (hot-reloaded with no MCP restart).",
+        {"out": _STR, "name": _STR, "force": _BOOL, "dry_run": _BOOL},
+        [],
+        lambda s, a: pipeline.pool_init(
+            s.lab.home, a.get("out"), name=a.get("name", "local"),
+            force=a.get("force") is True, dry_run=a.get("dry_run") is True,
+        ),
+    ),
+    "setup_problem": (
+        "One-shot AI onboarding: auto pool init, install template, create problem, register specs, optional baseline.",
+        {
+            "template_id": _STR, "title": _STR, "goal": _STR, "problem_id": _STR,
+            "description": _STR, "run_baseline": _BOOL,
+            "lang": {"type": "string", "enum": ["en", "ko"]},
+            "source": _STR, "archive": _STR, "ref": _STR,
+        },
+        [],
+        lambda s, a: pipeline.setup_problem(
+            s.lab,
+            template_id=a.get("template_id") or "benchmarks/01-swe-agent-harness",
+            title=a.get("title"),
+            goal=a.get("goal"),
+            problem_id=a.get("problem_id"),
+            description=a.get("description", ""),
+            run_baseline=a.get("run_baseline") is True,
+            lang=a.get("lang", "en"),
+            source=a.get("source"),
+            archive=a.get("archive"),
+            ref=a.get("ref", "main"),
+            granted_by=s.caller,
+            actor=f"mcp:{s.caller}",
+            surface=f"autolab-p mcp {MODULE_VERSION}",
+        ),
+    ),
+    "template_list": (
+        "List the 10-entry 50/50 template catalog (5 starters + 5 famous benchmark harnesses) and install state.",
+        {
+            "category": {"type": "string", "enum": ["starters", "benchmarks"]},
+            "domain": {"type": "string", "enum": ["non_physical", "physical"]},
+            "installed_only": _BOOL,
+            "source": _STR,
+        },
+        [],
+        lambda s, a: pipeline.list_templates(
+            category=a.get("category"), domain=a.get("domain"),
+            installed_only=a.get("installed_only") is True,
+            source=a.get("source"), home=s.lab.home,
+        ),
+    ),
+    "template_install": (
+        "Install selected template(s) (default, all, category, or IDs) into <home>/tutorials.",
+        {"targets": {"type": ["string", "array"], "items": _STR}, "source": _STR,
+         "archive": _STR, "ref": _STR, "force": _BOOL},
+        ["targets"],
+        lambda s, a: pipeline.install_templates(
+            a["targets"], source=a.get("source"), archive=a.get("archive"),
+            ref=a.get("ref", "main"), force=a.get("force") is True, home=s.lab.home,
+        ),
+    ),
+    "template_copy": (
+        "Copy an installed template to dest_dir, optionally namespacing specs & pins with name.",
+        {"template_id": _STR, "dest_dir": _STR, "name": _STR, "force": _BOOL, "source": _STR},
+        ["template_id", "dest_dir"],
+        lambda s, a: pipeline.copy_template(
+            a["template_id"], a["dest_dir"], name=a.get("name"),
+            force=a.get("force") is True, source=a.get("source"), home=s.lab.home,
+        ),
+    ),
+    "phys_plan": (
+        "Plan a Physical AI experiment with bound environment@v. Read only.",
+        PHYS_LAUNCH,
+        [],
+        lambda s, a: pipeline.plan_physical(s.lab, a.get("exp"), **_pick(a, _PHYS_KEYS)),
+    ),
+    "phys_run": (
+        "Run an approved Physical AI plan in a detached setsid session (fail-closed hardware_clearance).",
+        {**PHYS_LAUNCH, "plan_digest": _STR, "hardware_clearance": _OBJ, "request_id": _STR},
+        ["plan_digest"],
+        lambda s, a: pipeline.run_physical(
+            s.lab,
+            a.get("exp"),
+            a["plan_digest"],
+            s.caller,
+            hardware_clearance=a.get("hardware_clearance"),
+            detach=True,
+            request_id=a.get("request_id"),
+            actor=f"mcp:{s.caller}",
+            surface=f"autolab-p mcp {MODULE_VERSION}",
+            **_pick(a, _PHYS_KEYS),
+        ),
+    ),
+    "phys_inspect": (
+        "Inspect sealed Physical AI evidence (episodes, safety, trajectory, room, intervention). Read only.",
+        {"target": TARGET},
+        ["target"],
+        lambda s, a: pipeline.inspect_physical(s.lab, a["target"]),
+    ),
+    "sim_probe": (
+        "Inspect a Python venv/conda/python.sh or container image for simulator readiness. Read only.",
+        {
+            "engine": {"type": "string", "enum": ["auto", "mujoco", "isaacsim", "isaaclab"]},
+            "python_path": _STR,
+            "image": _STR,
+        },
+        [],
+        lambda s, a: pipeline.probe_sim(
+            engine=a.get("engine", "auto"), python_path=a.get("python_path"), image=a.get("image")
+        ),
+    ),
+    "sim_init": (
+        "Scaffold a MuJoCo, Isaac Sim, or Isaac Lab project.",
+        {
+            "engine": _ENG,
+            "out_dir": _STR,
+            "name": _STR,
+            "scene": _STR,
+            "dof": {"type": "integer", "minimum": 1, "maximum": 128},
+            "timestep_s": {"type": "number", "minimum": 1e-6, "maximum": 10.0},
+            "episodes": {"type": "integer", "minimum": 1, "maximum": 10000},
+            "runtime_pin": _STR,
+        },
+        ["engine", "out_dir"],
+        lambda s, a: pipeline.init_project(
+            a["engine"], a["out_dir"], name=a.get("name"), scene=a.get("scene"), dof=a.get("dof", 7),
+            timestep_s=a.get("timestep_s"), episodes=a.get("episodes", 20), runtime_pin=a.get("runtime_pin"),
+        ),
+    ),
+    "sim_onboard": (
+        "Capture a simulator Python venv or create a pinned @sha256: container runtime spec.",
+        {
+            "engine": _ENG,
+            "name": _STR,
+            "out_dir": _STR,
+            "python_path": _STR,
+            "image": _STR,
+            "version": _STR,
+            "accelerator": {"type": "string", "enum": ["auto", "cpu", "nvidia"]},
+            "arch": {"type": "string", "enum": ["x86_64", "aarch64"]},
+            "gpu_access": {"type": "string", "enum": ["gpus", "cdi", "none"]},
+            "provides": {"type": "array", "items": _STR},
+            "tier": {"type": "string", "enum": ["real", "smoke", "dryrun"]},
+            "register": {"type": "boolean"},
+            "provision_node": _STR,
+        },
+        ["engine", "name", "out_dir"],
+        lambda s, a: pipeline.onboard_sim(
+            s.lab, engine=a["engine"], name=a["name"], out_dir=a["out_dir"], python_path=a.get("python_path"),
+            image=a.get("image"), version=a.get("version", "1"), accelerator=a.get("accelerator", "auto"),
+            arch=a.get("arch"), gpu_access=a.get("gpu_access"), provides=a.get("provides"),
+            tier=a.get("tier", "real"), register=a.get("register") is True, provision_node=a.get("provision_node"),
+        ),
+    ),
+    "pool_status": (
+        "Probe compute pool nodes, devices, venvs, caches and quiet policy.",
+        {},
+        [],
+        lambda s, a: pipeline.pool_status(s.lab),
+    ),
+    "spec_list": (
+        "List registered AutoLab runtime/executor/benchmark pins. Read only.",
+        {"kind": _STR},
+        [],
+        lambda s, a: pipeline.specs(s.lab, a.get("kind")),
+    ),
+    "spec_register": (
+        "Validate and pin AutoLab runtime, executor or benchmark spec files.",
+        {"paths": {"type": "array", "minItems": 1, "items": _STR}},
+        ["paths"],
+        lambda s, a: pipeline.register(s.lab, a["paths"]),
+    ),
+    "exp_plan": (
+        "Plan a core AutoLab experiment without physical environment binding. Read only.",
+        CORE_LAUNCH,
+        [],
+        lambda s, a: pipeline.core_plan(s.lab, a.get("exp"), **_pick(a, _CORE_KEYS)),
+    ),
+    "exp_run": (
+        "Launch an approved core AutoLab plan in an independent detached setsid session.",
+        {**CORE_LAUNCH, "plan_digest": _STR, "request_id": _STR},
+        ["plan_digest"],
+        lambda s, a: pipeline.core_run(
+            s.lab,
+            a.get("exp"),
+            a["plan_digest"],
+            s.caller,
+            detach=True,
+            request_id=a.get("request_id"),
+            actor=f"mcp:{s.caller}",
+            surface=f"autolab-p mcp {MODULE_VERSION}",
+            **_pick(a, _CORE_KEYS),
+        ),
+    ),
+    "exp_list": (
+        "List experiments, newest first. Read only.",
+        {
+            "state": {"type": "string", "enum": ["running", "stopped", "done"]},
+            "verdict": _STR,
+            "limit": {"type": "integer", "minimum": 1, "maximum": 500},
+        },
+        [],
+        lambda s, a: pipeline.experiments(
+            s.lab, state=a.get("state"), verdict=a.get("verdict"), limit=a.get("limit", 50)
+        ),
+    ),
+    "exp_status": (
+        "States and progress of every slot and run; wait_seconds optional.",
+        {"exp_id": _STR, "wait_seconds": {"type": "number", "minimum": 0, "maximum": 300}},
+        ["exp_id"],
+        lambda s, a: pipeline.status(s.lab, a["exp_id"], a.get("wait_seconds", 0)),
+    ),
+    "exp_cancel": (
+        "Stop a running experiment or run.",
+        {"target": TARGET},
+        ["target"],
+        lambda s, a: pipeline.cancel(s.lab, a["target"]),
+    ),
+    "exp_compare": (
+        "Compare arms and verdict (read only unless record_conclusion=true).",
+        {"exp_id": _STR, "record_conclusion": {"type": "boolean"}},
+        ["exp_id"],
+        lambda s, a: pipeline.compare(s.lab, a["exp_id"], record=a.get("record_conclusion") is True),
+    ),
+    "exp_trace": (
+        "Full provenance trace (specs, runs, 5 axes, evidence, conclusion).",
+        {"target": TARGET},
+        ["target"],
+        lambda s, a: pipeline.trace(s.lab, a["target"]),
+    ),
+    "exp_set_overview": (
+        "Write a detailed structured experiment overview (summary, background, comparison, findings, next_steps).",
+        {
+            "exp_id": _STR, "summary": _STR, "background": _STR, "comparison": _STR,
+            "findings": _STR, "next_steps": _STR, "code_diff": _STR, "author": _STR,
+        },
+        ["exp_id", "summary"],
+        lambda s, a: pipeline.set_experiment_overview(
+            s.lab, a["exp_id"], summary=a["summary"], background=a.get("background", ""),
+            comparison=a.get("comparison", ""), findings=a.get("findings", ""),
+            next_steps=a.get("next_steps", ""), code_diff=a.get("code_diff", ""),
+            author=a.get("author", f"mcp:{s.caller}"),
+        ),
+    ),
+    "problem_list": (
+        "List research Problems with their grouped experiments, champion score, and latest delta. Read only.",
+        {"domain": {"type": "string", "enum": ["physical", "non_physical"]}, "query": _STR},
+        [],
+        lambda s, a: pipeline.list_problems(s.lab, domain=a.get("domain"), query=a.get("query")),
+    ),
+    "problem_create": (
+        "Create a first-class Problem (from a starter template or an existing custom workspace_dir).",
+        {
+            "title": _STR, "goal": _STR, "template_id": _STR, "problem_id": _STR,
+            "workspace_dir": _STR, "description": _STR,
+        },
+        ["title"],
+        lambda s, a: pipeline.create_problem(
+            s.lab, a["title"], a.get("goal", ""), template_id=a.get("template_id"),
+            problem_id=a.get("problem_id"), workspace_dir=a.get("workspace_dir"),
+            description=a.get("description", ""),
+        ),
+    ),
+    "problem_observe": (
+        "Atomic Op 1 (Read-Only): inspect a Problem workspace's champion sources, params, recent metrics & failures.",
+        {"problem_id": _STR, "goal": _STR},
+        ["problem_id"],
+        lambda s, a: agent_loop.observe_problem(
+            s.lab, a["problem_id"], goal_or_hypothesis=a.get("goal", ""),
+        ).context,
+    ),
+    "candidate_stage": (
+        "Atomic Op 2: validate & stage cand-v<N+1>/ files, patches, or params in a 0-write sandbox.",
+        {
+            "problem_id": _STR, "files": _OBJ, "patches": _OBJ, "param_updates": _OBJ,
+            "hypothesis": _STR, "parent_pin": _STR, "baseline_pin": _STR,
+        },
+        ["problem_id"],
+        lambda s, a: _stage_mcp(s, a),
+    ),
+    "candidate_run": (
+        "Atomic Op 3: register, execute (sync or detached request_id), verify benchmark@v, and save overview.",
+        {
+            "problem_id": _STR, "cand_yaml": _STR, "exp_yaml": _STR, "prev_pin": _STR, "new_pin": _STR,
+            "code_parent": _STR, "baseline_pin": _STR, "edit_summary": _STR, "code_diff": _STR,
+            "lang": _STR, "detach": _BOOL, "request_id": _STR, "evaluation_scope": _STR,
+        },
+        ["problem_id", "cand_yaml", "exp_yaml"],
+        lambda s, a: _run_cand_mcp(s, a),
+    ),
+    "decision_list": (
+        "List human adopt/reject/hold decisions (and optional drafts) for a Problem. Read only.",
+        {"problem_id": _STR, "include_drafts": _BOOL},
+        ["problem_id"],
+        lambda s, a: pipeline.list_decisions(
+            s.lab, a["problem_id"], include_drafts=a.get("include_drafts") is True,
+        ),
+    ),
+    "decision_draft": (
+        "Propose a non-binding decision draft for human review (NEVER mutates approved_baseline).",
+        {
+            "problem_id": _STR,
+            "action": {"type": "string", "enum": ["adopt", "reject", "hold"]},
+            "exp_id": _STR,
+            "reason": _STR,
+            "target_pin": _STR,
+            "review_id": _STR,
+            "conditions": {"type": "array", "items": _STR},
+            "evidence_refs": {"type": "array", "items": _STR},
+        },
+        ["problem_id", "action", "exp_id", "reason"],
+        lambda s, a: pipeline.propose_decision_draft(
+            s.lab, a["problem_id"], action=a["action"], exp_id=a["exp_id"], reason=a["reason"],
+            target_pin=a.get("target_pin"), review_id=a.get("review_id"),
+            conditions=a.get("conditions") or (), evidence_refs=a.get("evidence_refs") or (),
+            actor=f"mcp:{s.caller}",
+        ),
+    ),
+    "research_resume": (
+        "Restore research state (autolab.research_state.v1, read-only default) or resume infra_error/pending slots.",
+        {"problem_id": _STR, "apply": _BOOL, "detach": _BOOL},
+        ["problem_id"],
+        lambda s, a: resume_module.research_resume(
+            s.lab, a["problem_id"], apply=a.get("apply") is True, detach=a.get("detach") is True,
+            granted_by=s.caller, actor=f"mcp:{s.caller}",
+        ),
+    ),
+    "results_import": (
+        "Import existing baseline & candidate result JSON/CSV/media without re-running (post_hoc exploration).",
+        {
+            "problem_id": _STR, "baseline_path": _STR, "candidate_path": _STR,
+            "title": _STR, "goal": _STR, "baseline_label": _STR, "candidate_label": _STR,
+            "csv_baseline": _STR, "csv_candidate": _STR,
+            "media_baseline": {"type": "array", "items": _STR},
+            "media_candidate": {"type": "array", "items": _STR},
+        },
+        ["problem_id", "baseline_path", "candidate_path"],
+        lambda s, a: projects_module.import_results(
+            s.lab, problem_id=a["problem_id"], baseline_path=a["baseline_path"],
+            candidate_path=a["candidate_path"], title=a.get("title"), goal=a.get("goal", ""),
+            baseline_label=a.get("baseline_label"), candidate_label=a.get("candidate_label"),
+            csv_baseline=a.get("csv_baseline"), csv_candidate=a.get("csv_candidate"),
+            media_baseline=a.get("media_baseline"), media_candidate=a.get("media_candidate"),
+        ),
+    ),
+    "project_check": (
+        "Validate an autolab.project.v1 command spec and show argv/metrics/budget/scope (NEVER executes commands).",
+        {"config": _STR},
+        ["config"],
+        lambda s, a: projects_module.project_check(a["config"]),
+    ),
+    "robodojo_check": (
+        "Validate external RoboDojo adapter spec (experimental, 0-exec) and return pinned scope & isolation metadata.",
+        {"config": _STR},
+        ["config"],
+        lambda s, a: robodojo_adapter.check_robodojo_adapter(a["config"]),
+    ),
+    "robodojo_parity": (
+        "Compare external RoboDojo results vs AutoLab adapter results (episode_id, denominator, raw vs weighted mean).",
+        {"external": _STR, "adapter": _STR},
+        ["external", "adapter"],
+        lambda s, a: robodojo_adapter.compare_robodojo_parity(a["external"], a["adapter"]),
+    ),
+    "run_log": (
+        "Read-only live or recorded log tail of a run plus 5 axes.",
+        {"run_id": _STR, "tail_bytes": {"type": "integer", "minimum": 1, "maximum": 65536}},
+        ["run_id"],
+        lambda s, a: pipeline.run_log(s.lab, a["run_id"], tail_bytes=a.get("tail_bytes", 16384)),
+    ),
+    "run_artifact": (
+        "List sealed outputs or read one SHA-256 verified artifact.",
+        {"run_id": _STR, "path": _STR, "max_bytes": {"type": "integer", "minimum": 1, "maximum": 262144}},
+        ["run_id"],
+        lambda s, a: pipeline.artifact_read(
+            s.lab, a["run_id"], path=a.get("path"), max_bytes=a.get("max_bytes", 32768)
+        ),
+    ),
+}
+TOOLS = {name: entry[:3] for name, entry in _SPEC.items()}
+
+
+_NO_LEDGER_TOOLS = frozenset({
+    "pool_init", "pool_status", "template_list", "template_install", "template_copy",
+    "env_sync_assets", "sim_probe", "sim_init", "problem_list", "problem_create", "problem_observe",
+    "decision_list", "decision_draft", "research_resume", "results_import", "project_check",
+    "robodojo_check", "robodojo_parity",
+})
+
+
+class Server:
+    def __init__(self, lab, caller):
+        if not caller:
+            raise ValueError("the server needs a caller")
+        self.lab, self.caller = lab, caller
+        self._rpc = pipeline.rpc.JsonRpcServer(
+            server_name="autolab-p",
+            server_version=SERVER_VERSION,
+            spec_map=_SPEC,
+            context=self,
+            on_call=self._record,
+        )
+
+    def _record(self, name, arguments, outcome):
+        if name in _NO_LEDGER_TOOLS and not pipeline.has_ledger(self.lab):
+            return
+        try:
+            pipeline.record_call(self.lab, self.caller, name, arguments, outcome)
+        except (ValueError, TypeError):
+            pipeline.record_call(self.lab, self.caller, name, {"unrecordable_arguments": True}, outcome)
+
+    def call(self, name, arguments):
+        return self._rpc.call(name, arguments)
+
+    def _tool(self, name, arguments):
+        return self._rpc._dispatch_tool(name, arguments)
+
+    def handle(self, message):
+        return self._rpc.handle(message)
+
+    def serve(self, reader=sys.stdin, writer=sys.stdout):
+        self._rpc.serve(reader, writer)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="autolab-p-mcp")
+    parser.add_argument("--home", default=os.environ.get("AUTOLAB_HOME"))
+    parser.add_argument("--pool", default=os.environ.get("AUTOLAB_POOL"))
+    parser.add_argument("--caller", required=True)
+    args = parser.parse_args(argv)
+    Server(pipeline.PhysLab(args.home, args.pool), args.caller).serve()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
