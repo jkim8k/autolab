@@ -1,0 +1,22 @@
+schema: autolab.exp.v1
+name: math-reasoning-harness-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Step decomposition + AST Python verification (@2) outperforms heuristic reasoning (@1) across original and perturbed math pairs"
+description: "GSM8K/MATH-style paired evaluation (8 original dev + 8 perturbed numeric variants) to expose memorization vs genuine reasoning."
+runtime: math-bench-cpu@1
+benchmark: math-reason-bench@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: math-reasoner@1}
+    verified: {executor: math-reasoner@2}
+seeds: [1]
+criteria:
+  evaluator: math_eval
+  metric: accuracy
+  compare: verified - baseline
+  supported_if: ">= 0.35"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 30}
+limits: {total_seconds: 120, max_runs: 2}

@@ -1,0 +1,28 @@
+schema: autolab_p.environment.v1
+name: isaac-arm-2dof
+version: "1"
+description: "Offline procedural 2-DOF revolute USD Articulation in Isaac Sim PhysX with joint-velocity safety envelope (smoke blueprint)"
+evidence_tier: smoke
+mode: sim
+simulator:
+  engine: isaac_sim
+  version: "6.0"
+  timestep_s: 0.016667
+  max_episode_steps: 140
+embodiment:
+  kind: planar_arm_2dof
+  dof: 2
+  sensors: [joint_pos, joint_vel, ee_pose]
+safety:
+  workspace_bounds:
+    low: [-0.8, -0.8, 0.0]
+    high: [0.8, 0.8, 1.0]
+  max_joint_vel: 2.0
+  max_force_n: 40.0
+  max_steps: 180
+  watchdog_s: 0.05
+  on_violation: stop
+  require_clearance: false
+params:
+  episodes_per_seed: 8
+  goal_tolerance: 0.04

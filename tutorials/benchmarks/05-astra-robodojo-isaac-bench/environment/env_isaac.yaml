@@ -1,0 +1,41 @@
+schema: autolab_p.environment.v1
+name: robodojo-isaac-physx
+version: '1'
+description: Real Isaac Sim 6.0.0-rc.59 PhysX RoboDojo manipulation cell sharing the
+  identical SHA-256 robodojo_cell.usda scene asset
+evidence_tier: real
+mode: sim
+simulator:
+  engine: isaac_sim
+  version: 6.0.0-rc.59
+  timestep_s: 0.05
+  max_episode_steps: 140
+embodiment:
+  kind: mobile_manipulator_2d
+  dof: 2
+  sensors:
+  - pose_2d
+  - lidar_min_dist
+  - obstacle_bearing
+  - gripper_state
+  - subgoal_sensor
+safety:
+  workspace_bounds:
+    low:
+    - -1.0
+    - -1.0
+    high:
+    - 1.0
+    - 1.0
+  max_joint_vel: 1.5
+  max_steps: 140
+  on_violation: stop
+  require_clearance: false
+assets:
+- name: scene
+  file: robodojo_cell.usda
+  digest: sha256:9d28bdca124eee41e5d473c9ffa8c39ec23858bfa608631921d890dbe768ee5d
+params:
+  episodes_per_seed: 12
+  goal_tolerance: 0.09
+  physics_backend: physx
