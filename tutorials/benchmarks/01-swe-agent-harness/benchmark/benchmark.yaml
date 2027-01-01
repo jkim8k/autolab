@@ -1,0 +1,17 @@
+schema: autolab.benchmark.v1
+name: swe-micro-bench
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/tasks.json]
+  digest: "sha256:ba290a9357eb28662082af1390c61ccd98defbc6cb34954bb3d5c6bdbb3b1a35"
+evaluators:
+  - {name: swe_eval, entry: score.py, version: "1"}
+pass_env: [AUTOLAB_EVAL_SCOPE, AUTOLAB_HARNESS_API_URL, AUTOLAB_HARNESS_API_KEY, AUTOLAB_HARNESS_MODEL]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: resolve_rate, higher_is_better: true}
+  secondary: [dev_resolve_rate, held_out_resolve_rate, avg_tool_calls]
+  intervals: wilson95

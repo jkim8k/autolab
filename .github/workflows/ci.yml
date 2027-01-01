@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install runtime dependency and editable package
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install "PyYAML>=6.0"
+          pip install --no-deps -e .
+
+      - name: Verify architecture and reliability invariants (I1-I16, P1-P12)
+        run: python3 -B tools/check_invariants.py
+
+      - name: Run full unittest suite with strict ResourceWarning checks
+        run: python3 -B -W error::ResourceWarning -m unittest discover -s tests -t tests
+
+      - name: Build wheel and verify clean out-of-repo install
+        run: |
+          python3 -m pip install "setuptools>=77.0.3" wheel
+          python3 -m pip wheel --no-deps --no-build-isolation -w /tmp/autolab-dist .
+          python3 -m venv /tmp/autolab-wheel-venv
+          /tmp/autolab-wheel-venv/bin/pip install "PyYAML>=6.0" /tmp/autolab-dist/autolab-*.whl
+          cd /tmp
+          /tmp/autolab-wheel-venv/bin/autolab --help >/dev/null
+          /tmp/autolab-wheel-venv/bin/autolab-p --help >/dev/null
+          /tmp/autolab-wheel-venv/bin/autolab-p --home /tmp/autolab-wheel-home pool init --dry-run >/dev/null
+          /tmp/autolab-wheel-venv/bin/python -c '
+          import json
+          from pathlib import Path
+          import autolab, autolab_p
+          from autolab import mcp as core_mcp
+          from autolab_p import mcp as phys_mcp, pipeline
+          assert (Path(autolab.__file__).parent / "schemas" / "exp.json").is_file()
+          assert (Path(autolab_p.__file__).parent / "schemas" / "environment.json").is_file()
+          assert (Path(autolab_p.__file__).parent / "ui_assets" / "i18n.json").is_file()
+          cat = pipeline.list_templates(home="/tmp/autolab-wheel-home")
+          assert cat["count"] == 10 and len(cat["templates"]) == 10, cat
+          assert len(core_mcp.TOOLS) == 12 and len(phys_mcp.TOOLS) == 41
+          print("WHEEL_SMOKE_OK", autolab.__version__, len(phys_mcp.TOOLS))
+          '

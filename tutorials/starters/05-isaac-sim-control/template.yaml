@@ -1,0 +1,31 @@
+schema: autolab.template.v1
+id: starters/05-isaac-sim-control
+category: starters
+domain: physical
+name: Isaac Sim PhysX World, USD Articulation & Isaac Lab
+benchmark_family: "Starter \xB7 Isaac Sim / PhysX"
+est_seconds: 5
+anti_maxing: Sandboxed --network none container + pinned USD articulation world
+evidence_tier: smoke
+hardware: isaac_sim
+entry_exp: exp-isaac-ab.yaml
+register:
+  environments:
+  - environment/env.yaml
+  - environment/env-articulation.yaml
+  specs:
+  - runtime/runtime.yaml
+  - executor/executor.yaml
+  - executor/executor-articulation.yaml
+  - benchmark/benchmark.yaml
+swap_points:
+- path: executor/policy.py
+  symbol: compute_action(obs, goal, cfg)
+  purpose: Replace World, Articulation, or Isaac Lab policy functions with your own
+    controller
+- path: executor/run_articulation.py
+  symbol: build_planar_arm_2dof(world)
+  purpose: Replace with your USD robot articulation and task setup
+- path: docker/Dockerfile.isaac-sim
+  symbol: BASE_IMAGE
+  purpose: Pin your local Isaac Sim base image and build the sandboxed container runtime
