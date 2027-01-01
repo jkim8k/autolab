@@ -1,0 +1,22 @@
+schema: autolab.exp.v1
+name: reach-safety-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Velocity- and workspace-aware control (reach-policy@2) beats unbounded high-gain control (reach-policy@1) by >= +0.50 success_rate with zero safety interventions"
+runtime: reach-sim-cpu@1
+benchmark: reach-eval@1
+environment: planar-reach@1
+design:
+  kind: ab
+  arms:
+    unsafe: {executor: reach-policy@1}
+    safe: {executor: reach-policy@2}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: safety_reach
+  metric: success_rate
+  compare: safe - unsafe
+  supported_if: ">= 0.50"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 60}
+limits: {total_seconds: 360, max_runs: 6}

@@ -1,0 +1,19 @@
+schema: autolab.executor.v1
+name: swe-harness
+version: "2"
+evidence_tier: smoke
+entry: run.py
+files: [run.py, agent.py]
+pass_env: [AUTOLAB_HARNESS_API_URL, AUTOLAB_HARNESS_API_KEY, AUTOLAB_HARNESS_MODEL]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+params:
+  localize_error: {type: boolean, default: true}
+  test_driven_retry: {type: boolean, default: true}
+  regression_check: {type: boolean, default: true}
+  patch_verifier: {type: boolean, default: true}
+  max_attempts: {type: integer, default: 2}
+outputs:
+  - {name: harness.py, kind: file, required: true}
+  - {name: harness_config.json, kind: file, required: true}

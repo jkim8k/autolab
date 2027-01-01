@@ -1,0 +1,17 @@
+schema: autolab.benchmark.v1
+name: math-reason-bench
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/problems.json]
+  digest: "sha256:629f2b0bf02e835e7719a67eb0bbf692dafd7065363336f31f965ffd698a7490"
+evaluators:
+  - {name: math_eval, entry: score.py, version: "1"}
+pass_env: [AUTOLAB_EVAL_SCOPE, AUTOLAB_HARNESS_API_URL, AUTOLAB_HARNESS_API_KEY, AUTOLAB_HARNESS_MODEL]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: accuracy, higher_is_better: true}
+  secondary: [dev_accuracy, perturbed_accuracy, verified_ratio]
+  intervals: wilson95

@@ -1,0 +1,18 @@
+schema: autolab.exp.v1
+name: robot-cell-eval
+version: "1"
+evidence_tier: real
+hypothesis: "Evaluate mujoco-ppo@1 on real_robot robot-cell@1 (requires explicit hardware_clearance)"
+runtime: mujoco-py@1
+executor: mujoco-ppo@1
+benchmark: mujoco-eval@1
+environment: robot-cell@1
+design:
+  kind: single
+  params: {kp: 1.2, max_action: 0.6}
+seeds: [1]
+criteria:
+  evaluator: mujoco_reach
+  metric: success_rate
+compute: {max_seconds_per_run: 180}
+limits: {total_seconds: 300, max_runs: 1}

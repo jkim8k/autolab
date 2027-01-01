@@ -1,0 +1,19 @@
+schema: autolab.exp.v1
+name: astra-robodojo-isaac-physx
+version: "1"
+evidence_tier: real
+hypothesis: "Verify AstraHarness (@2) on live Isaac Sim 6.0.0-rc.59 PhysX world sharing the identical SHA-256 robodojo_cell.usda scene"
+description: "Real Isaac Sim GPU single-run template for RoboDojo 5-capability scoring after onboarding Isaac Sim with `autolab-p sim onboard --engine isaacsim`."
+runtime: robodojo-isaac-gpu@1
+benchmark: robodojo-isaac-bench@1
+environment: robodojo-isaac-physx@1
+executor: astra-harness@2
+design:
+  kind: single
+seeds: [1, 2, 3]
+criteria:
+  evaluator: robodojo_eval
+  metric: robodojo_score
+  supported_if: ">= 0.55"
+compute: {max_seconds_per_run: 120}
+limits: {total_seconds: 600, max_runs: 3}

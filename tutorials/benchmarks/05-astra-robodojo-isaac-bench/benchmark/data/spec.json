@@ -1,0 +1,41 @@
+{
+  "benchmark": "robodojo-isaac-bench",
+  "version": "1",
+  "simulator_family": "Isaac Sim 6.0.0-rc.59 / RoboDojo Cell",
+  "scene_usd": "robodojo_cell.usda",
+  "episode_seed_stride": 100003,
+  "timestep_s": 0.05,
+  "goal_tolerance": 0.09,
+  "max_joint_vel": 1.5,
+  "workspace_bounds": {
+    "low": [-1.0, -1.0],
+    "high": [1.0, 1.0]
+  },
+  "layout": {
+    "start_x": -0.68,
+    "start_y_range": [-0.22, 0.22],
+    "pickup_x": -0.02,
+    "pickup_y_range": [-0.25, 0.25],
+    "deliver_x": 0.74,
+    "deliver_y_range": [-0.24, 0.24],
+    "obs_x": 0.33
+  },
+  "splits": {
+    "dev": {"episodes": 6, "obstacle_mode": "offset", "obs_r": 0.14, "slip": 0.015},
+    "held_out": {"episodes": 6, "obstacle_mode": "corridor_block", "obs_r": 0.18, "slip": 0.065}
+  },
+  "capabilities": [
+    "reach_precision",
+    "obstacle_clearance",
+    "grasp_stability",
+    "recovery_resilience",
+    "safety_compliance"
+  ],
+  "primary_metric": "robodojo_score",
+  "anti_maxing_checks": [
+    "evaluator_trajectory_recomputation",
+    "dev_vs_held_out_generalization_gap",
+    "sensor_only_isolation",
+    "hard_safety_envelope_intervention_axis"
+  ]
+}
