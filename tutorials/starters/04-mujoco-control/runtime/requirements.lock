@@ -1,0 +1,4 @@
+# Replace with your captured environment via:
+#   autolab-p sim onboard --engine mujoco --name mujoco-py --python /path/to/venv/bin/python --out ./runtime --register --provision-node local
+mujoco==3.3.7
+numpy==2.2.0

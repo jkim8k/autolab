@@ -1,0 +1,60 @@
+#usda 1.0
+(
+    defaultPrim = "RoboDojoCell"
+    doc = "Single-source Isaac Sim / RoboDojo manipulation & obstacle-detour cell for Astra harness benchmarking."
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "RoboDojoCell"
+{
+    def Scope "Geometry"
+    {
+        def Cube "GroundPlane"
+        {
+            double size = 2.4
+            double3 xformOp:scale = (1.0, 1.0, 0.02)
+            double3 xformOp:translate = (0.0, 0.0, -0.01)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cube "Workbench"
+        {
+            double size = 1.0
+            double3 xformOp:scale = (2.0, 2.0, 0.04)
+            double3 xformOp:translate = (0.0, 0.0, 0.02)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Cylinder "PickupPedestal"
+        {
+            double height = 0.08
+            double radius = 0.09
+            double3 xformOp:translate = (-0.02, 0.0, 0.08)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "GoalPad"
+        {
+            double height = 0.04
+            double radius = 0.09
+            double3 xformOp:translate = (0.74, 0.0, 0.06)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Cylinder "DynamicObstacle"
+        {
+            double height = 0.36
+            double radius = 0.18
+            double3 xformOp:translate = (0.33, 0.0, 0.22)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Scope "SafetyBounds"
+    {
+        double3 bounds:low = (-1.0, -1.0, 0.0)
+        double3 bounds:high = (1.0, 1.0, 1.2)
+        double limits:maxJointVel = 1.5
+    }
+}

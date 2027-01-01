@@ -1,0 +1,16 @@
+schema: autolab.benchmark.v1
+name: reach-eval
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/spec.json]
+  digest: "sha256:707dfcb093052c6e92c701c733a08ae68644a7833b1ec9d997e4d44096267f2f"
+evaluators:
+  - {name: safety_reach, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: success_rate, higher_is_better: true}
+  secondary: [violation_rate, mean_reward]
+  intervals: wilson95

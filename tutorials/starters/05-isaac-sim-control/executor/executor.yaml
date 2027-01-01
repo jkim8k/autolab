@@ -1,0 +1,19 @@
+schema: autolab.executor.v1
+name: isaac-policy
+version: "1"
+evidence_tier: smoke
+entry: run_world.py
+files: [run_world.py, run_isaaclab.py, policy.py]
+requires:
+  runtime_provides: [python3, isaacsim]
+  compute: {kind: gpu, min_vram_gb: 8}
+params:
+  autolab_p_env: {type: string, default: ""}
+  kp: {type: number, default: 4.0}
+  vel_cap: {type: number, default: 1.2}
+  task: {type: string, default: "Isaac-Reach-v0"}
+  num_envs: {type: integer, default: 16}
+outputs:
+  - {name: episodes.jsonl, kind: file, required: true}
+  - {name: safety.json, kind: file, required: true}
+  - {name: trajectory.json, kind: file, required: true}

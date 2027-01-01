@@ -1,0 +1,3 @@
+# Replace via `autolab-p sim onboard --engine isaacsim --name isaac-sim --python /path/to/python ...`
+# or use a pinned container image via `autolab-p sim onboard --engine isaacsim --name isaac-sim --image <ref>@sha256:<digest> ...`
+isaacsim==4.5.0.0
