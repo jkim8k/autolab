@@ -1,0 +1,28 @@
+schema: autolab.template.v1
+id: benchmarks/04-rag-qa-harness
+category: benchmarks
+domain: non_physical
+name: HotpotQA Multi-Hop RAG & Groundedness Harness
+benchmark_family: HotpotQA
+est_seconds: 5
+anti_maxing: "Multi-hop dev/held_out + unanswerable trap questions tracking groundedness & ungrounded_rate"
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-rag-ab.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - harness-baseline/executor.yaml
+    - harness-verified/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: harness-verified/rag_pipeline.py
+    symbol: MultiHopRAGHarness.answer
+    purpose: Swap in your dense/hybrid retriever, reranker, and citation-checking LLM reader
+  - path: benchmark/data/corpus_qa.json
+    symbol: corpus / questions
+    purpose: Replace with your domain knowledge base or HotpotQA / MuSiQue slice
+  - path: benchmark/score.py
+    symbol: evaluate(stage_dir, data_dir)
+    purpose: Customize exact F1, citation grounding, and abstention penalties

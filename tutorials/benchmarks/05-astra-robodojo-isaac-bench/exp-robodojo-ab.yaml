@@ -1,0 +1,23 @@
+schema: autolab.exp.v1
+name: astra-robodojo-isaac-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Sensor-isolated Astra harness (@2) eliminates SafetyEnvelope interlocks over naive baseline (@1), while exposing held-out obstacle stalls for autonomous improvement"
+description: "RoboDojo Isaac Sim 5-capability benchmark scoring AstraHarness across 6 dev + 6 held_out scenes with sensor-only isolation, SafetyEnvelope, and 5th intervention axis."
+runtime: robodojo-bench-cpu@1
+benchmark: robodojo-isaac-bench@1
+environment: robodojo-isaac-cell@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: astra-harness@1}
+    verified: {executor: astra-harness@2}
+seeds: [1, 2, 3]
+criteria:
+  evaluator: robodojo_eval
+  metric: robodojo_score
+  compare: verified - baseline
+  supported_if: ">= 0.30"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 30}
+limits: {total_seconds: 180, max_runs: 6}

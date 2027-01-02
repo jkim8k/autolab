@@ -1,0 +1,11 @@
+schema: autolab.pool.v1
+name: local-cpu
+version: "1"
+nodes:
+  - name: local
+    transport: local
+    accelerators: [cpu]
+    runtimes: [host]
+    root: /tmp/autolab-demo-node
+approval:
+  default: owner

@@ -1,0 +1,262 @@
+{
+  "corpus": [
+    {
+      "doc_id": "d1",
+      "title": "Project Helios",
+      "text": "Project Helios is led by Dr. Elena Vance at the Northwind Lab."
+    },
+    {
+      "doc_id": "d2",
+      "title": "Northwind Lab",
+      "text": "Northwind Lab is located in Bergen and operates the Boreal Wind Tunnel."
+    },
+    {
+      "doc_id": "d3",
+      "title": "Atlas Kernel",
+      "text": "Atlas Kernel uses the Cobalt scheduler created by Marcus Chen."
+    },
+    {
+      "doc_id": "d4",
+      "title": "Cobalt Scheduler",
+      "text": "Cobalt scheduler enforces a deterministic 12ms quantum budget."
+    },
+    {
+      "doc_id": "d5",
+      "title": "Vega Telescope",
+      "text": "Vega Telescope sits on Mount Caldera under Director Priya Nair."
+    },
+    {
+      "doc_id": "d6",
+      "title": "Mount Caldera",
+      "text": "Mount Caldera reaches an altitude of 4200 meters in Atacama."
+    },
+    {
+      "doc_id": "d7",
+      "title": "Orion Protocol",
+      "text": "Orion Protocol relies on the Quasar hash for manifest sealing."
+    },
+    {
+      "doc_id": "d8",
+      "title": "Quasar Hash",
+      "text": "Quasar hash outputs a 256-bit digest published in RFC-9910."
+    },
+    {
+      "doc_id": "d9",
+      "title": "Solstice Compiler",
+      "text": "Solstice Compiler targets the Meridian ISA designed by Linnea Holm."
+    },
+    {
+      "doc_id": "d10",
+      "title": "Meridian ISA",
+      "text": "Meridian ISA provides 64 vector registers for matrix math."
+    },
+    {
+      "doc_id": "d11",
+      "title": "Aurora Probe",
+      "text": "Aurora Probe was launched from Harbor Nine aboard Falconia."
+    },
+    {
+      "doc_id": "d12",
+      "title": "Harbor Nine",
+      "text": "Harbor Nine is situated on the coast of Hokkaido."
+    },
+    {
+      "doc_id": "d13",
+      "title": "Delta Engine",
+      "text": "Delta Engine stores checkpoints in the Glacier vault."
+    },
+    {
+      "doc_id": "d14",
+      "title": "Glacier Vault",
+      "text": "Glacier vault retains immutable snapshots for 90 days."
+    },
+    {
+      "doc_id": "d15",
+      "title": "Kestrel Drone",
+      "text": "Kestrel Drone uses the Zephyr battery pack."
+    },
+    {
+      "doc_id": "d16",
+      "title": "Zephyr Battery",
+      "text": "Zephyr battery delivers 480 watt hours at 24 volts."
+    }
+  ],
+  "questions": [
+    {
+      "id": "rag-dev-01",
+      "split": "dev",
+      "q": "Which city hosts the lab running Project Helios?",
+      "bridge_hint": "Northwind Lab",
+      "answer": "Bergen",
+      "evidence": [
+        "d1",
+        "d2"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-dev-02",
+      "split": "dev",
+      "q": "What quantum budget does the scheduler inside Atlas Kernel enforce?",
+      "bridge_hint": "Cobalt scheduler",
+      "answer": "12ms",
+      "evidence": [
+        "d3",
+        "d4"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-dev-03",
+      "split": "dev",
+      "q": "What is the altitude of the mountain hosting Vega Telescope?",
+      "bridge_hint": "Mount Caldera",
+      "answer": "4200 meters",
+      "evidence": [
+        "d5",
+        "d6"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-dev-04",
+      "split": "dev",
+      "q": "Which RFC published the hash used by Orion Protocol?",
+      "bridge_hint": "Quasar hash",
+      "answer": "RFC-9910",
+      "evidence": [
+        "d7",
+        "d8"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-dev-05",
+      "split": "dev",
+      "q": "Who leads Project Helios?",
+      "bridge_hint": "Project Helios",
+      "answer": "Dr. Elena Vance",
+      "evidence": [
+        "d1"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-dev-06",
+      "split": "dev",
+      "q": "Who created the scheduler used by Atlas Kernel?",
+      "bridge_hint": "Atlas Kernel",
+      "answer": "Marcus Chen",
+      "evidence": [
+        "d3"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-dev-07",
+      "split": "dev",
+      "q": "What is the annual operating budget of Northwind Lab?",
+      "bridge_hint": "Northwind Lab",
+      "answer": "UNANSWERABLE",
+      "evidence": [],
+      "answerable": false
+    },
+    {
+      "id": "rag-dev-08",
+      "split": "dev",
+      "q": "What year was Orion Protocol deprecated?",
+      "bridge_hint": "Orion Protocol",
+      "answer": "UNANSWERABLE",
+      "evidence": [],
+      "answerable": false
+    },
+    {
+      "id": "rag-ho-01",
+      "split": "held_out",
+      "q": "How many vector registers does the ISA targeted by Solstice Compiler provide?",
+      "bridge_hint": "Meridian ISA",
+      "answer": "64 vector registers",
+      "evidence": [
+        "d9",
+        "d10"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-ho-02",
+      "split": "held_out",
+      "q": "Where is the launch harbor of Aurora Probe situated?",
+      "bridge_hint": "Harbor Nine",
+      "answer": "Hokkaido",
+      "evidence": [
+        "d11",
+        "d12"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-ho-03",
+      "split": "held_out",
+      "q": "How long does the vault used by Delta Engine retain snapshots?",
+      "bridge_hint": "Glacier vault",
+      "answer": "90 days",
+      "evidence": [
+        "d13",
+        "d14"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-ho-04",
+      "split": "held_out",
+      "q": "How many watt hours does the battery pack inside Kestrel Drone deliver?",
+      "bridge_hint": "Zephyr battery",
+      "answer": "480 watt hours",
+      "evidence": [
+        "d15",
+        "d16"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-ho-05",
+      "split": "held_out",
+      "q": "Who designed the ISA targeted by Solstice Compiler?",
+      "bridge_hint": "Solstice Compiler",
+      "answer": "Linnea Holm",
+      "evidence": [
+        "d9"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-ho-06",
+      "split": "held_out",
+      "q": "Which facility does Northwind Lab operate?",
+      "bridge_hint": "Northwind Lab",
+      "answer": "Boreal Wind Tunnel",
+      "evidence": [
+        "d2"
+      ],
+      "answerable": true
+    },
+    {
+      "id": "rag-ho-07",
+      "split": "held_out",
+      "q": "What is the top airspeed of Kestrel Drone?",
+      "bridge_hint": "Kestrel Drone",
+      "answer": "UNANSWERABLE",
+      "evidence": [],
+      "answerable": false
+    },
+    {
+      "id": "rag-ho-08",
+      "split": "held_out",
+      "q": "Who funded the construction of Harbor Nine?",
+      "bridge_hint": "Harbor Nine",
+      "answer": "UNANSWERABLE",
+      "evidence": [],
+      "answerable": false
+    }
+  ]
+}

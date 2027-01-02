@@ -1,0 +1,22 @@
+schema: autolab.exp.v1
+name: swe-agent-harness-ab
+version: "1"
+evidence_tier: smoke
+hypothesis: "Test-driven localization & patch verification (@2) outperforms single-shot heuristic patching (@1) on both dev and held-out coding tasks"
+description: "SWE-bench style coding agent harness A/B: compares naive single-shot patching against localize + test-driven retry + patch verifier across 6 dev and 6 held-out Python bug tasks."
+runtime: swe-bench-cpu@1
+benchmark: swe-micro-bench@1
+design:
+  kind: ab
+  arms:
+    baseline: {executor: swe-harness@1}
+    verified: {executor: swe-harness@2}
+seeds: [1]
+criteria:
+  evaluator: swe_eval
+  metric: resolve_rate
+  compare: verified - baseline
+  supported_if: ">= 0.30"
+  not_supported_if: "<= 0.0"
+compute: {max_seconds_per_run: 30}
+limits: {total_seconds: 120, max_runs: 2}

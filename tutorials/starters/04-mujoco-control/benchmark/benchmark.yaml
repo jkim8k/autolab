@@ -1,0 +1,16 @@
+schema: autolab.benchmark.v1
+name: mujoco-eval
+version: "1"
+evidence_tier: real
+data:
+  files: [data/spec.json]
+  digest: "sha256:ffb4fdb6abb6d557444a6f8c4cbea4d2651dcdbb91b1d6cab236a32d9dabbf80"
+evaluators:
+  - {name: mujoco_reach, entry: score.py, version: "1"}
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: success_rate, higher_is_better: true}
+  secondary: [violation_rate]
+  intervals: wilson95
