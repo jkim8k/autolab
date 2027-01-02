@@ -1,0 +1,29 @@
+schema: autolab.template.v1
+id: benchmarks/05-astra-robodojo-isaac-bench
+category: benchmarks
+domain: physical
+name: "RoboDojo Benchmark · Astra Harness (Self-contained 2D example · smoke)"
+benchmark_family: "Self-contained 2D example (smoke)"
+est_seconds: 8
+anti_maxing: "5-capability RoboDojo scoring across 6 dev + 6 held_out scenes + sensor-only Astra gate + SafetyEnvelope"
+evidence_tier: smoke
+hardware: isaac_sim
+entry_exp: exp-robodojo-ab.yaml
+register:
+  environments:
+    - environment/env.yaml
+  specs:
+    - runtime/runtime.yaml
+    - harness-baseline/executor.yaml
+    - harness-verified/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: harness-verified/astra_harness.py
+    symbol: AstraHarness.act
+    purpose: Swap or upgrade your Astra embodied skill harness (memory, stall detour, subgoal verify, Codex/Gemini brain)
+  - path: environment/robodojo_cell.usda
+    symbol: RoboDojoCell
+    purpose: Replace with your Isaac Sim 6.0.0-rc.59 USD scene and sync digest via autolab-p env sync-assets
+  - path: benchmark/score.py
+    symbol: CAPABILITIES
+    purpose: Customize RoboDojo 5-capability evaluation and dev vs held_out generalization gap checks

@@ -1,0 +1,17 @@
+schema: autolab.benchmark.v1
+name: rag-hotpot-bench
+version: "1"
+evidence_tier: smoke
+data:
+  files: [data/corpus_qa.json]
+  digest: "sha256:b4afc5f3c60a252c15e77c3dc2fec8084d5503d91679e6aef8439a23fc6028a8"
+evaluators:
+  - {name: rag_eval, entry: score.py, version: "1"}
+pass_env: [AUTOLAB_EVAL_SCOPE, AUTOLAB_HARNESS_API_URL, AUTOLAB_HARNESS_API_KEY, AUTOLAB_HARNESS_MODEL]
+requires:
+  runtime_provides: [python3]
+  compute: {kind: cpu}
+metrics:
+  primary: {name: exact_f1, higher_is_better: true}
+  secondary: [dev_f1, held_out_f1, groundedness, ungrounded_rate]
+  intervals: t95
