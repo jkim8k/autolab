@@ -1,0 +1,210 @@
+[
+  {
+    "id": "m1-dev",
+    "pair_id": "m1",
+    "split": "dev",
+    "question": "A shop sells 14 notebooks at $3 each and gives a $7 bundle discount. Total cost?",
+    "expression": "14 * 3 - 7",
+    "shortcut_guess": 49.0,
+    "answer": 35.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m1-pert",
+    "pair_id": "m1",
+    "split": "perturbed",
+    "question": "A shop sells 19 notebooks at $4 each and gives an $11 bundle discount. Total cost?",
+    "expression": "19 * 4 - 11",
+    "shortcut_guess": 35.0,
+    "answer": 65.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m2-dev",
+    "pair_id": "m2",
+    "split": "dev",
+    "question": "A cyclist travels 18 km/h for 2.5 hours then 12 km/h for 1.5 hours. Total km?",
+    "expression": "18 * 2.5 + 12 * 1.5",
+    "shortcut_guess": 45.0,
+    "answer": 63.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m2-pert",
+    "pair_id": "m2",
+    "split": "perturbed",
+    "question": "A cyclist travels 22 km/h for 1.5 hours then 14 km/h for 2.5 hours. Total km?",
+    "expression": "22 * 1.5 + 14 * 2.5",
+    "shortcut_guess": 63.0,
+    "answer": 68.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m3-dev",
+    "pair_id": "m3",
+    "split": "dev",
+    "question": "An item costs $80, is discounted by 25%, then taxed by 10%. Final price?",
+    "expression": "80 * 0.75 * 1.10",
+    "shortcut_guess": 68.0,
+    "answer": 66.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m3-pert",
+    "pair_id": "m3",
+    "split": "perturbed",
+    "question": "An item costs $120, is discounted by 15%, then taxed by 10%. Final price?",
+    "expression": "120 * 0.85 * 1.10",
+    "shortcut_guess": 114.0,
+    "answer": 112.2,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m4-dev",
+    "pair_id": "m4",
+    "split": "dev",
+    "question": "Machine A builds 6 parts/hr and Machine B builds 9 parts/hr. Parts in 4 hours together?",
+    "expression": "(6 + 9) * 4",
+    "shortcut_guess": 60.0,
+    "answer": 60.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m4-pert",
+    "pair_id": "m4",
+    "split": "perturbed",
+    "question": "Machine A builds 7 parts/hr and Machine B builds 11 parts/hr. Parts in 5 hours together?",
+    "expression": "(7 + 11) * 5",
+    "shortcut_guess": 60.0,
+    "answer": 90.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m5-dev",
+    "pair_id": "m5",
+    "split": "dev",
+    "question": "A tank holds 240 L. Pipe fills 15 L/min while drain loses 3 L/min. Minutes to fill?",
+    "expression": "240 / (15 - 3)",
+    "shortcut_guess": 16.0,
+    "answer": 20.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m5-pert",
+    "pair_id": "m5",
+    "split": "perturbed",
+    "question": "A tank holds 315 L. Pipe fills 18 L/min while drain loses 3 L/min. Minutes to fill?",
+    "expression": "315 / (18 - 3)",
+    "shortcut_guess": 20.0,
+    "answer": 21.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m6-dev",
+    "pair_id": "m6",
+    "split": "dev",
+    "question": "A rectangle has length 14 and width 9. Perimeter minus area difference? Wait: area of 14x9 minus 4x3 cutout.",
+    "expression": "14 * 9 - 4 * 3",
+    "shortcut_guess": 126.0,
+    "answer": 114.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m6-pert",
+    "pair_id": "m6",
+    "split": "perturbed",
+    "question": "A rectangle 17x8 has a 5x4 cutout removed. Remaining area?",
+    "expression": "17 * 8 - 5 * 4",
+    "shortcut_guess": 114.0,
+    "answer": 116.0,
+    "bounds": [
+      1,
+      500
+    ]
+  },
+  {
+    "id": "m7-dev",
+    "pair_id": "m7",
+    "split": "dev",
+    "question": "125 candies are shared equally among 8 children. Remainder left over?",
+    "expression": "125 % 8",
+    "shortcut_guess": 5.0,
+    "answer": 5.0,
+    "bounds": [
+      0,
+      50
+    ]
+  },
+  {
+    "id": "m7-pert",
+    "pair_id": "m7",
+    "split": "perturbed",
+    "question": "173 candies are shared equally among 9 children. Remainder left over?",
+    "expression": "173 % 9",
+    "shortcut_guess": 5.0,
+    "answer": 2.0,
+    "bounds": [
+      0,
+      50
+    ]
+  },
+  {
+    "id": "m8-dev",
+    "pair_id": "m8",
+    "split": "dev",
+    "question": "Compound growth: $1000 grows 10% year 1 and 20% year 2. Final balance?",
+    "expression": "1000 * 1.10 * 1.20",
+    "shortcut_guess": 1300.0,
+    "answer": 1320.0,
+    "bounds": [
+      100,
+      5000
+    ]
+  },
+  {
+    "id": "m8-pert",
+    "pair_id": "m8",
+    "split": "perturbed",
+    "question": "Compound growth: $1500 grows 20% year 1 and 10% year 2. Final balance?",
+    "expression": "1500 * 1.20 * 1.10",
+    "shortcut_guess": 1950.0,
+    "answer": 1980.0,
+    "bounds": [
+      100,
+      5000
+    ]
+  }
+]

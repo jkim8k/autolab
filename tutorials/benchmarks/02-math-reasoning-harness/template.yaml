@@ -1,0 +1,28 @@
+schema: autolab.template.v1
+id: benchmarks/02-math-reasoning-harness
+category: benchmarks
+domain: non_physical
+name: GSM8K / MATH Reasoning & Verifier Harness
+benchmark_family: GSM8K / MATH
+est_seconds: 5
+anti_maxing: "16 paired original + perturbed problems measuring generalization_gap & verified_ratio"
+evidence_tier: smoke
+hardware: cpu
+entry_exp: exp-math-ab.yaml
+register:
+  environments: []
+  specs:
+    - runtime/runtime.yaml
+    - harness-baseline/executor.yaml
+    - harness-verified/executor.yaml
+    - benchmark/benchmark.yaml
+swap_points:
+  - path: harness-verified/reasoner.py
+    symbol: MathReasonerHarness.solve
+    purpose: Replace with your LLM chain-of-thought + Python/SymPy verifier loop
+  - path: benchmark/data/problems.json
+    symbol: problems[]
+    purpose: Replace with GSM8K / MATH / GSM-Symbolic paired splits
+  - path: benchmark/score.py
+    symbol: evaluate(stage_dir, data_dir)
+    purpose: Customize numeric/symbolic equivalence grader and perturbation gap metrics
